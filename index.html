@@ -16,7 +16,7 @@
 <script defer src="js/game.js?v=5"></script>
 <script defer src="js/stats-config.js?v=2"></script>
 <script defer src="js/stats.js?v=5"></script>
-<script defer src="js/app.js?v=17"></script>
+<script defer src="js/app.js?v=18"></script>
 </head>
 <body>
 <header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition" id="audioKit" role="status" title="Audio engine">AUDIO · READY</span></div></header>
@@ -59,7 +59,6 @@
 <div class="discover-tabs" role="group" aria-label="Discover domains"><button type="button" id="discoverNew" aria-pressed="true">New</button><button type="button" id="discoverPopular" aria-pressed="false">Popular</button></div>
 <div id="discoverList" class="discover-list"></div>
 <p id="discoverEmpty" class="panel-note" hidden>No domains played yet. Start a beat to build your history.</p>
-<p id="discoverNote" class="panel-note">Saved on this browser only.</p>
 </aside>
 <aside class="side-panel analytics" aria-labelledby="analyticsHeading">
 <div class="panel-head"><h2 id="analyticsHeading">Global Stats</h2></div>
@@ -68,11 +67,11 @@
 <div><div class="stat-label">Players</div><strong id="uniquePlayers">—</strong></div>
 <div><div class="stat-label">Total Plays</div><strong id="totalPlays">—</strong></div>
 </div>
-<div class="country-section"><div class="country-heading"><h3>Top Countries</h3><span>Plays</span></div><ol id="topCountries" class="country-list"></ol><p id="countriesEmpty" class="panel-note">Global stats not connected.</p></div>
-<p class="panel-note">Plays use approximate location and coarse device data for aggregate stats. No IP stored in the game database.</p><p id="statsStatus" class="panel-note" role="status" hidden></p>
+<div class="country-section"><div class="country-heading"><h3>Top Players</h3><span>Plays</span></div><ol id="topCountries" class="country-list"></ol><p id="countriesEmpty" class="panel-note">Global stats not connected.</p></div>
+<p id="statsStatus" class="panel-note" role="status" hidden></p>
 </aside>
 </div>
 </main>
-<footer><span>Original beats from domain names. Favicons by Google. Drums: <a href="https://oramics.github.io/sampled/DRUMS/pearl-master-studio/">enoe</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</span><span><a href="https://madebykobets.com/">Made by Kobets</a></span></footer>
+<footer><span>Original beats from domain names. Favicons by Google. Drums: <a href="https://oramics.github.io/sampled/DRUMS/pearl-master-studio/">enoe</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Aggregate play stats use approximate location and coarse device data; no raw IP stored in the game database.</span><span><a href="https://madebykobets.com/">Made by Kobets</a></span></footer>
 </body>
 </html>

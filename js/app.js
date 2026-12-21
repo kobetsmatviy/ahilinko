@@ -44,7 +44,7 @@ function renderDiscover(){
  const items=global?globalDiscover:(isNew?S.newDomains():S.popularDomains()).map(domain=>({domain,plays:S.local(domain).plays,createdAt:S.local(domain).firstSeen}));
  for(const [id,name] of [['discoverNew','new'],['discoverPopular','popular']])$(id).setAttribute('aria-pressed',String(discoverMode===name));
  $('discoverEmpty').hidden=items.length>0;$('discoverEmpty').textContent='No domains played yet.';
- $('discoverNote').textContent=global?(isNew?'First played on Ahilinko.':'All-time plays across Ahilinko.'):(S.enabled?'Local activity until global stats are available.':'Saved on this browser only.');
+ $('discoverHeading').textContent=global||!items.length?'Discover domain beats':'Discover domain beats (local)';
  for(const {domain,plays,createdAt} of items){
   const btn=document.createElement('button');btn.type='button';btn.className='discover-item';btn.setAttribute('aria-label','Play '+domain);
   if(domain===track?.domain)btn.classList.add('is-active');
