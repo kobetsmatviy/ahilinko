@@ -22,11 +22,12 @@
 <p class="eyebrow">THE SOUND OF THE INTERNET</p>
 <h1>Every domain<br><em>has a beat.</em></h1>
 <p class="sub">Type a domain. Hear its groove. Try to play it yourself.</p>
-<form id="domainForm" class="domain-form"><label class="sr-only" for="domain">Website domain</label><span class="domain-icon" aria-hidden="true">◎</span><input id="domain" type="text" placeholder="yourdomain.com" value="ahilinko.com" maxlength="300" autocomplete="off" autocapitalize="none" spellcheck="false" required><button type="submit" class="primary generate">Generate <span aria-hidden="true">↗</span></button></form>
+<div class="domain-search"><form id="domainForm" class="domain-form"><label class="sr-only" for="domain">Website domain</label><img id="searchFavicon" class="domain-favicon domain-icon" src="assets/favicon.svg" alt="" width="24" height="24"><input id="domain" type="text" placeholder="yourdomain.com" value="ahilinko.com" maxlength="300" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" role="combobox" aria-autocomplete="list" aria-controls="domainSuggestions" aria-expanded="false" required><button type="submit" class="primary generate">Play <span aria-hidden="true">▶</span></button></form><div id="domainSuggestions" role="listbox" aria-label="Suggested domains" class="domain-suggestions" hidden></div></div>
 <p id="domainError" class="error" role="alert" hidden></p>
+<div class="quick" aria-label="Example domains"><span>Try a domain</span><button type="button" data-domain="drummersurvival.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="drummersurvival.com" loading="lazy">drummersurvival.com</button><button type="button" data-domain="alexakhilova.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="alexakhilova.com" loading="lazy">alexakhilova.com</button><button type="button" data-domain="seobaza.com.ua"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="seobaza.com.ua" loading="lazy">seobaza.com.ua</button><button type="button" data-domain="eproves.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="eproves.com" loading="lazy">eproves.com</button><button type="button" data-domain="corydo.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="corydo.com" loading="lazy">corydo.com</button><button type="button" data-domain="motsac.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="motsac.com" loading="lazy">motsac.com</button><button type="button" data-domain="whatsuits.me"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="whatsuits.me" loading="lazy">whatsuits.me</button><button type="button" data-domain="google.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="google.com" loading="lazy">google.com</button><button type="button" data-domain="ahrefs.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="ahrefs.com" loading="lazy">ahrefs.com</button></div>
 </section>
 <section class="studio" aria-label="Drum studio">
-<div class="studio-heading"><div><div class="tiny">NOW PLAYING</div><h2 id="trackDomain">ahilinko.com</h2></div><div class="track-meta"><span id="styleName">ROCK</span><strong id="bpmLabel">120 <small>BPM</small></strong></div></div>
+<div class="studio-heading"><div><div class="tiny">NOW PLAYING</div><div class="track-domain"><img id="trackFavicon" class="domain-favicon" src="assets/favicon.svg" alt="" width="24" height="24"><h2 id="trackDomain">ahilinko.com</h2></div></div><div class="track-meta"><span id="styleName">ROCK</span><strong id="bpmLabel">120 <small>BPM</small></strong></div></div>
 <div class="stage" aria-label="Playable virtual drum kit">
 <div class="stage-light"></div><div class="stage-floor"></div>
 <div id="kit" class="kit">
@@ -50,8 +51,7 @@
 <p id="result" class="result" aria-live="polite" hidden></p>
 <div class="share-feedback" id="feedback" role="status"></div>
 </section>
-<div class="quick"><span>Try another beat</span><button type="button" data-domain="google.com">google.com</button><button type="button" data-domain="ahrefs.com">ahrefs.com</button><button type="button" data-domain="drummersurvival.com">drummersurvival.com</button></div>
 </main>
-<footer><span>Original beats, generated from domain names. No site data is collected.</span><span>Made for Sasha.</span></footer>
+<footer><span>Original beats from domain names. Favicons by Google.</span><span>Made for Sasha.</span></footer>
 </body>
 </html>
