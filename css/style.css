@@ -162,3 +162,5 @@ a:focus-visible{color:var(--lime);text-decoration:underline}
 
 .intro h1 + .domain-search{margin-top:22px}
 @media(max-width:560px){.intro h1 + .domain-search{margin-top:18px}}
+
+footer{max-width:860px;justify-content:center;align-items:center;text-align:center;flex-wrap:wrap;gap:8px 24px}
