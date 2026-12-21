@@ -12,7 +12,7 @@ Open http://localhost:8000. Audio requires a user gesture.
 
 - Space = kick, A = snare, W = hi-hat, D = crash (physical key positions, independent of keyboard language). The drums also respond to pointer/touch input.
 - Generate starts playback; Listen toggles the loop.
-- Play challenge gives four count-in beats and two bars. The timing score is for browser input, not a measure of actual drumming ability.
+- Play challenge is guided step-by-step across two bars. The highlighted step waits until every required instrument has been hit, in any order; empty steps are skipped. Wrong hits reduce hit accuracy but never advance the step. Accuracy measures correct input, not rhythmic timing.
 - Personal bests are stored locally in your browser.
 - Shared links encode the domain and, after a completed challenge, the unverified self-reported score and accuracy. No account or verified leaderboard.
 - No live SEO metrics, remote requests, accounts or APIs. All patterns and audio are generated in the browser.
