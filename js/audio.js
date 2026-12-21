@@ -4,22 +4,37 @@ let context,master,noise,volume=.65,loading;
 const manifest={kick:['kick-01.wav'],snare:['snare-01.wav','snare-02.wav','snare-03.wav'],hat:['hihat-closed.wav'],crash:['crash-01.wav','crash-02.wav']};
 const levels={kick:.88,snare:.76,hat:.38,crash:.50};
 const bank={},counters={};
-const base=new URL('../assets/sounds/',document.currentScript.src);
-// Fetch before the first gesture; only create/resume AudioContext on demand.
-const downloads=Object.fromEntries(Object.entries(manifest).map(([kind,files])=>[kind,files.map(async file=>{
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
- try{const response=await fetch(new URL(file,base),{signal:controller.signal});if(!response.ok)return null;return await response.arrayBuffer();}catch{return null;}finally{clearTimeout(timeout);}
-})]));
-async function loadSamples(){
- await Promise.all(Object.entries(downloads).map(async ([kind,files])=>{
-  const decoded=await Promise.all(files.map(async file=>{
-   try{const bytes=await file;if(!bytes)return null;const buffer=await context.decodeAudioData(bytes);let peak=0;
-    for(let c=0;c<buffer.numberOfChannels;c++){const data=buffer.getChannelData(c);for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));}
-    return peak>0?{buffer,gain:Math.min(3,levels[kind]/peak)}:null;
-   }catch{return null;}
-  }));
-  bank[kind]=decoded.filter(Boolean);
- }));
+// Embedded PCM data works over HTTP, GitHub Pages and file://, without fetch/CORS.
+function decodePcm16(encoded){
+ if(typeof encoded!=='string')throw Error('Missing embedded WAV data');
+ const raw=atob(encoded),bytes=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ const view=new DataView(bytes.buffer);
+ const tag=i=>String.fromCharCode(bytes[i],bytes[i+1],bytes[i+2],bytes[i+3]);
+ if(bytes.length<12||tag(0)!=='RIFF'||tag(8)!=='WAVE')throw Error('Invalid WAV header');
+ let channels=0,rate=0,bits=0,format=0,offset=-1,length=0;
+ for(let i=12;i+8<=bytes.length;){
+  const size=view.getUint32(i+4,true),data=i+8;
+  if(data+size>bytes.length)throw Error('Truncated WAV');
+  if(tag(i)==='fmt '&&size>=16){format=view.getUint16(data,true);channels=view.getUint16(data+2,true);rate=view.getUint32(data+4,true);bits=view.getUint16(data+14,true);}
+  if(tag(i)==='data'){offset=data;length=size;}
+  i=data+size+(size%2);
+ }
+ if(format!==1||bits!==16||channels<1||channels>2||!rate||offset<0||length%(channels*2)!==0||!length)throw Error('Unsupported PCM WAV');
+ const frames=length/(channels*2),buffer=context.createBuffer(channels,frames,rate);
+ let peak=0;
+ for(let c=0;c<channels;c++){const output=buffer.getChannelData(c);for(let i=0;i<frames;i++){const value=view.getInt16(offset+(i*channels+c)*2,true)/32768;output[i]=value;peak=Math.max(peak,Math.abs(value));}}
+ if(!peak)throw Error('Silent WAV');
+ return {buffer,peak};
+}
+function loadSamples(){
+ for(const [kind,files] of Object.entries(manifest)){
+  bank[kind]=[];
+  for(const file of files){
+   try{const {buffer,peak}=decodePcm16(root.AhilinkoSamples?.[file]);bank[kind].push({buffer,gain:Math.min(3,levels[kind]/peak)});}
+   catch(error){console.warn('[Ahilinko] Sample unavailable:',file,error.message);}
+  }
+ }
 }
 function random01(seed){let h=2166136261;for(const ch of String(seed)){h=Math.imul(h^ch.charCodeAt(0),16777619);}h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return (h>>>0)/4294967296;}
 function humanize(kind,step,seed){
@@ -43,7 +58,7 @@ async function ready(){
   noise=context.createBuffer(1,context.sampleRate*2,context.sampleRate);let data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  }
  if(context.state==='suspended')await context.resume();
- if(!loading)loading=loadSamples();
+ if(!loading)loading=Promise.resolve().then(loadSamples);
  await loading;
  return context;
 }

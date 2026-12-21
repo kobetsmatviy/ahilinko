@@ -103,7 +103,7 @@ async function readyAudio(){
  try{
   await A.ready();
   const status=A.sampleStatus(),count=Object.values(status).reduce((sum,n)=>sum+n,0);
-  if(label){label.textContent=count===7?'ACOUSTIC KIT · 7/7':count===0?'SYNTH FALLBACK':'HYBRID KIT · '+count+'/7';label.title=count===7?'All seven acoustic drum samples loaded':count===0?'Acoustic samples unavailable. If opening this file directly, start a local HTTP server.':'Some acoustic samples could not be loaded';}
+  if(label){label.textContent=count===7?'ACOUSTIC KIT · 7/7':count===0?'SYNTH FALLBACK':'HYBRID KIT · '+count+'/7';label.title=count===7?'All seven acoustic drum samples loaded':count===0?'Acoustic sample bundle unavailable. Reload the page and check js/samples.js.':'Some acoustic samples could not be loaded';}
  }catch(error){if(label)label.textContent='AUDIO · ERROR';throw error;}
 }
 async function start(kind){
