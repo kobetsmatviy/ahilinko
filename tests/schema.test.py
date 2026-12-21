@@ -31,14 +31,14 @@ db.executescript(migration); db.executescript(migration)
 assert db.execute('SELECT domains,players,total_plays,countries FROM global_totals').fetchone()==(3,4,8,2)
 db.execute("INSERT INTO play_details(play_id,city,device_type) VALUES('e','Kyiv','Desktop'),('g','Kyiv','Desktop'),('f','Boston','Mobile')")
 sql=(Path(__file__).resolve().parent.parent/'worker/index.mjs').read_text().split('export const TOP_COUNTRIES_SQL=`',1)[1].split('`;',1)[0]
-assert db.execute(sql).fetchall()==[('UA',2,None),('US',1,None)]
+assert db.execute(sql).fetchall()==[('UA',2,'Kyiv'),('US',1,'Boston')]
 db.execute("INSERT INTO plays VALUES('i','google.com','five','challenge',104,'UA')")
 db.execute("INSERT INTO play_details(play_id,city,device_type) VALUES('i','Kyiv','Desktop')")
-assert db.execute(sql).fetchall()==[('UA',3,'Kyiv'),('US',1,None)]
+assert db.execute(sql).fetchall()==[('UA',3,'Kyiv'),('US',1,'Boston')]
 db.execute("INSERT OR IGNORE INTO challenge_completions VALUES('i')")
 db.execute("INSERT OR IGNORE INTO challenge_completions VALUES('i')")
 assert db.execute("SELECT count(*) FROM challenge_completions").fetchone()==(1,)
-print('City aggregation, privacy threshold, migration and completion idempotency passed.')
+print('City aggregation including single-player groups, migration and completion idempotency passed.')
 
 db.execute("INSERT INTO plays VALUES('j','google.com','five','listen',999,'UA')")
 assert db.execute("SELECT domain,created_at FROM domains ORDER BY created_at DESC,domain ASC").fetchall()==[('corydo.com',103),('eproves.com',100),('google.com',1)]

@@ -111,13 +111,13 @@ async function countryDetails(code,popover){
  }
  const data=await pending.promise;popover.replaceChildren();
  const add=(label,value)=>{const line=document.createElement('div'),key=document.createElement('span'),val=document.createElement('strong');key.textContent=label;val.textContent=value;line.append(key,val);popover.append(line);};
- if(!data||!data.available){popover.textContent=data?'Details appear after at least 3 players.':'Details unavailable.';return;}
+ if(!data||!data.available){popover.textContent=data?'No recorded player details.':'Details unavailable.';return;}
  for(const [label,key] of [['Players','players'],['Domains','domains'],['Plays','plays'],['Listens','listens'],['Challenges started','challenges'],['Challenges completed','completed']])add(label,rankFormat(data[key]));
  for(const [label,key] of [['Cities','city'],['Regions','region'],['Time zones','timezone'],['Networks','provider'],['Devices','device_type'],['Operating systems','os'],['Browsers','browser'],['Languages','language']]){
   const rows=data.breakdowns?.[key];
   add(label,Array.isArray(rows)&&rows.length?rows.map(r=>r.label+' ('+rankFormat(r.plays)+')').join(', '):'—');
  }
- const note=document.createElement('small');note.textContent='Approximate location · aggregated groups of 3+ players · counts are plays.';popover.append(note);
+ const note=document.createElement('small');note.textContent='Approximate location · counts are plays.';popover.append(note);
 }
 function renderStats(data=null){
  for(const [id,key] of [['totalDomains','domains'],['uniquePlayers','players'],['totalPlays','totalPlays']])$(id).textContent=rankFormat(data?.[key]);

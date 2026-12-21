@@ -26,7 +26,6 @@ export function locationFields(country,city){
 }
 // Cloudflare-derived approximate geography; never store the raw IP, UA, or street.
 export function playCountry(cf){const country=cf?.country;return typeof country==='string'&&/^[A-Z]{2}$/.test(country)&&!['XX','ZZ'].includes(country)?country:null;}
-const MIN_GROUP=3;
 const breakdownFields=['city','region','timezone','provider','device_type','os','browser','language'];
 export function playDetails(req){
  const cf=req.cf||{},ua=(req.headers.get('User-Agent')||'').slice(0,512);
@@ -40,7 +39,7 @@ export function playDetails(req){
 }
 export const TOP_COUNTRIES_SQL=`WITH top AS (SELECT country,plays FROM country_plays ORDER BY plays DESC,country ASC LIMIT 10),
  cities AS (SELECT p.country,d.city,count(*) AS n,ROW_NUMBER() OVER(PARTITION BY p.country ORDER BY count(*) DESC,d.city) AS rn
- FROM top JOIN plays p ON p.country=top.country JOIN play_details d ON d.play_id=p.id WHERE d.city IS NOT NULL GROUP BY p.country,d.city HAVING count(DISTINCT p.device)>=3)
+ FROM top JOIN plays p ON p.country=top.country JOIN play_details d ON d.play_id=p.id WHERE d.city IS NOT NULL GROUP BY p.country,d.city)
  SELECT top.country,top.plays,cities.city FROM top LEFT JOIN cities ON cities.country=top.country AND cities.rn=1 ORDER BY top.plays DESC,top.country ASC`;
 function json(body,status,cors){return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...cors}});}
 export default {async fetch(req,env){
@@ -66,9 +65,9 @@ export default {async fetch(req,env){
    const summary=await DB.prepare(`SELECT count(DISTINCT p.device) AS players,count(DISTINCT p.domain) AS domains,count(*) AS plays,
     sum(CASE WHEN p.kind='listen' THEN 1 ELSE 0 END) AS listens,sum(CASE WHEN p.kind='challenge' THEN 1 ELSE 0 END) AS challenges,
     count(c.play_id) AS completed FROM plays p LEFT JOIN challenge_completions c ON c.play_id=p.id WHERE p.country=?`).bind(code).first();
-   if(!summary||summary.players<MIN_GROUP)return send({available:false});
+   if(!summary||summary.players<1)return send({available:false});
    const results=await DB.batch(breakdownFields.map(field=>DB.prepare(`SELECT d.${field} AS label,count(*) AS plays FROM plays p JOIN play_details d ON d.play_id=p.id
-    WHERE p.country=? AND d.${field} IS NOT NULL GROUP BY d.${field} HAVING count(DISTINCT p.device)>=3 ORDER BY plays DESC,label LIMIT 3`).bind(code)));
+    WHERE p.country=? AND d.${field} IS NOT NULL GROUP BY d.${field} ORDER BY plays DESC,label LIMIT 3`).bind(code)));
    return send({available:true,...summary,breakdowns:Object.fromEntries(breakdownFields.map((field,i)=>[field,results[i].results]))});
   }
   if(req.method==='GET'&&url.pathname==='/domain'){
