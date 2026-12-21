@@ -8,4 +8,4 @@ ALLOWED_ORIGINS = "https://ahilinko.com,https://www.ahilinko.com,https://kobetsm
 [[d1_databases]]
 binding = "DB"
 database_name = "ahilinko-stats"
-database_id = "REPLACE_WITH_CREATED_D1_DATABASE_ID"
+database_id = "5393d94f-7713-421f-965d-1401b3ea17e0"

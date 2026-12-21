@@ -31,7 +31,7 @@ With the API the left panel is global and never depends on the currently selecte
 - Recent and Popular show the most recently played domains and the most played domains by total launches, respectively. With no global API they use browser-local history and counts.
 - Personal best and sharing remain local. The earlier score-publishing UI is removed; legacy score API/tables remain for backwards compatibility. Rate limits are basic; automated input or multiple IDs can still distort counts.
 
-### Setup (not deployed by this repository)
+### Setup and maintenance
 
 The site remains static on GitHub Pages. Deploy the optional Worker in your own Cloudflare account with a D1 database. Keep the free plan/quotas in mind. Do not put account tokens in the frontend.
 
@@ -45,7 +45,7 @@ npx wrangler deploy
 
 For a database already initialized using the previous schema, apply `worker/migrate-v2.sql` exactly once before reapplying `schema.sql`. Old plays keep unknown country; global aggregates backfill from recorded data. A fresh database only needs `schema.sql`.
 
-Copy the deployed HTTPS Worker URL into `js/stats-config.js` / `apiBase`. Adjust `ALLOWED_ORIGINS` in the Worker if hosting elsewhere. If local HTTP testing is needed, use a separate development Worker/config. Never expose credentials. Production DB and endpoints have not been provisioned or verified against Cloudflare here.
+The production Worker and D1 were provisioned manually via the Cloudflare dashboard. The production endpoint is configured in `js/stats-config.js`; the database ID is in `worker/wrangler.toml`. The owner confirmed that `/stats` returned the expected initial JSON. The default origin allowlist covers ahilinko.com, www.ahilinko.com and kobetsmatviy.github.io. If local HTTP testing is needed, use a separate development Worker/config. Never expose credentials. The deployed site and live write path still need an end-to-end test.
 
 ## Domain pages and SEO
 
