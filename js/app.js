@@ -100,9 +100,10 @@ function renderStats(data=null){
  for(const [i,item] of countries.entries()){
   const li=document.createElement('li'),row=document.createElement('div');row.className='country-row';
   const rank=document.createElement('span');rank.className='country-rank';rank.textContent=i+1;
-  const name=document.createElement('span');name.className='country-name';const flag=String.fromCodePoint(...Array.from(item.country,c=>127397+c.charCodeAt(0)));name.textContent=flag+' '+(countryNames?.of(item.country)||item.country);
+  const flag=document.createElement('img');flag.className='country-flag';flag.alt='';flag.width=20;flag.height=15;flag.loading='lazy';flag.referrerPolicy='no-referrer';flag.onerror=()=>{flag.style.visibility='hidden';};flag.src='https://flagcdn.com/w40/'+item.country.toLowerCase()+'.png';
+  const name=document.createElement('span');name.className='country-name';name.textContent=countryNames?.of(item.country)||item.country;
   const count=document.createElement('span');count.className='country-value';count.textContent=rankFormat(item.plays);
-  const bar=document.createElement('div');bar.className='country-bar';bar.setAttribute('aria-hidden','true');const fill=document.createElement('span');fill.style.width=(item.plays/max*100)+'%';bar.append(fill);row.append(rank,name,count);li.append(row,bar);list.append(li);
+  const bar=document.createElement('div');bar.className='country-bar';bar.setAttribute('aria-hidden','true');const fill=document.createElement('span');fill.style.width=(item.plays/max*100)+'%';bar.append(fill);row.append(rank,flag,name,count);li.append(row,bar);list.append(li);
  }
  $('countriesEmpty').hidden=countries.length>0;
  $('countriesEmpty').textContent=data?'No country activity yet.':S.enabled?'Global stats unavailable.':'Global stats not connected.';
@@ -129,7 +130,10 @@ function renderPattern(bar=displayBar){
 
  function el(cls,text){const x=document.createElement('div');x.className=cls;if(text)x.textContent=text;return x;}
  target.append(el('step-label',''));for(let i=0;i<16;i++)target.append(el('step-number',i%4===0?String(i/4+1):'·'));
- for(const kind of G.instruments){target.append(el('step-label',names[kind]));const row=[];for(let i=0;i<16;i++){const item=el('step'+(i%4===0?' beat':'')+(pattern[kind].includes(i)?' on':''));item.style.setProperty('--instrument',colors[kind]);item.title=names[kind]+' · step '+(i+1)+(pattern[kind].includes(i)?' · hit':'');target.append(item);row.push(item);}cells.push(row);}
+ for(const kind of G.instruments){target.append(el('step-label',names[kind]));const row=[];for(let i=0;i<16;i++){const active=pattern[kind].includes(i),item=el('step'+(i%4===0?' beat':'')+(active?' on':''));
+ item.style.setProperty('--instrument',colors[kind]);item.title=names[kind]+' · step '+(i+1)+(active?' · '+keyLabels[kind]:'');
+ if(active){const key=el('step-key',keyLabels[kind]);if(kind==='kick'){key.className+=' step-key-long';const short=el('step-key step-key-short','␣');short.setAttribute('aria-hidden','true');item.append(key,short);}else item.append(key);}
+ target.append(item);row.push(item);}cells.push(row);}
 }
 function visualStep(step){for(const row of cells)for(let i=0;i<row.length;i++){row[i].classList.toggle('current',i===step);row[i].classList.remove('awaiting');}document.querySelectorAll('.drum.expected').forEach(el=>el.classList.remove('expected'));}
 function renderGuided(prefix='Waiting'){

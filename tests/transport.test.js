@@ -25,7 +25,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const submit=()=>el('domainForm').listeners.submit({preventDefault(){}});
 const key=code=>events.keydown({code,target:{tagName:'BODY'},preventDefault(){}});
 (async()=>{
- assert.equal(el('domainPlayText').textContent,'Play');assert.equal(el('discoverList').children.length,0);assert.equal(el('totalDomains').textContent,'—');assert.equal(el('discoverRecent').attrs['aria-pressed'],'true');assert.equal(el('barLabel').textContent,'BAR 1');
+ assert.equal(el('domainPlayText').textContent,'Play');assert.equal(el('discoverList').children.length,0);assert.equal(el('totalDomains').textContent,'—');assert.equal(el('discoverRecent').attrs['aria-pressed'],'true');assert.equal(el('barLabel').textContent,'BAR 1');const activeCells=el('steps').children.filter(x=>typeof x.className==='string'&&x.className.split(' ').includes('on'));assert.ok(activeCells.length);assert.ok(activeCells.every(x=>['W','A','D','SPACE'].includes(x.children[0]?.textContent)));
  el('discoverRecent').listeners.click();assert.equal(el('discoverEmpty').hidden,false);
  submit();await flush();assert.equal(el('domainPlayText').textContent,'Pause');assert.ok(timer);assert.equal(stats.local('ahilinko.com').plays,1);
  time=.3;timer();const before=canceled;submit();await flush();assert.equal(el('listenText').textContent,'Resume');assert.equal(timer,null);assert.ok(canceled>before);
@@ -47,7 +47,7 @@ const key=code=>events.keydown({code,target:{tagName:'BODY'},preventDefault(){}}
  vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../js/app.js'),'utf8'),context);await flush();
  assert.equal(el('totalDomains').textContent,'12');assert.equal(el('uniquePlayers').textContent,'8');
  assert.equal(el('totalPlays').textContent,'43');
- assert.equal(el('topCountries').children.length,2);assert.equal(el('topCountries').children[0].children[0].children[2].textContent,'30');
+ assert.equal(el('topCountries').children.length,2);assert.equal(el('topCountries').children[0].children[0].children[1].src,'https://flagcdn.com/w40/ua.png');assert.equal(el('topCountries').children[0].children[0].children[2].textContent,'Ukraine');assert.equal(el('topCountries').children[0].children[0].children[3].textContent,'30');
  el('domain').value='eproves.com';submit();await flush();assert.equal(el('trackDomain').textContent,'eproves.com');
  assert.equal(el('totalDomains').textContent,'12');assert.equal(el('uniquePlayers').textContent,'8');assert.ok(reads>=2);await el('discoverPopular').listeners.click();await flush();assert.equal(el('discoverList').children[0].children[1].textContent,'ahilinko.com');
  console.log('Transport tests passed: pause/resume, manual input, timed challenge, local best, domain switch, share, no fake totals.');
