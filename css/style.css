@@ -159,3 +159,6 @@ a:focus-visible{color:var(--lime);text-decoration:underline}
 .discover-item{gap:6px}.discover-meta{flex:none;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}.discover-item:hover .discover-meta,.discover-item.is-active .discover-meta{color:var(--text)}
 
 .discover-tabs button{display:flex;align-items:center;justify-content:center;gap:5px}.tab-icon{width:13px;height:13px;flex:none}.discover-play{display:flex;align-items:center;justify-content:center}.transport #play{min-height:48px}.domain-form .generate{min-width:108px}
+
+.intro h1 + .domain-search{margin-top:22px}
+@media(max-width:560px){.intro h1 + .domain-search{margin-top:18px}}
