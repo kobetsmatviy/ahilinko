@@ -110,3 +110,24 @@ a:focus-visible{color:var(--lime);text-decoration:underline}
 .record-form input,.record-form select{min-width:0;width:100%;padding:8px;background:#222429;border:1px solid var(--line);color:var(--text);border-radius:6px;font-size:12px}
 .record-form button{padding:8px 10px;font-size:12px}
 @media(max-width:560px){.record-form{padding-inline:12px}}
+
+
+/* Site-wide engagement, independent of the selected domain. */
+.global-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px;padding:0 0 17px}
+.global-counts strong{display:block;color:var(--lime);font-size:clamp(20px,2vw,28px);font-weight:770;letter-spacing:-.7px;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.global-counts .stat-label{margin-bottom:5px}
+.active-stat{border-top:1px solid var(--line);padding:13px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.active-stat small{font-size:9px;white-space:nowrap;font-weight:400}
+.active-stat strong{color:var(--lime);font-size:18px;font-variant-numeric:tabular-nums}
+.country-section{border-top:1px solid var(--line);padding-top:15px}
+.country-heading{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.country-heading h3{font-size:13px;margin:0}
+.country-heading>span{font-size:10px;color:var(--muted)}
+.country-list{margin:12px 0 0;list-style:none;padding:0;display:grid;gap:12px}
+.country-list li{min-width:0}
+.country-row{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:11px}
+.country-rank{color:var(--muted);font-variant-numeric:tabular-nums}
+.country-name{min-width:0;overflow-wrap:anywhere}
+.country-value{font-variant-numeric:tabular-nums;font-weight:700}
+.country-bar{height:3px;margin-top:5px;background:#ffffff12;border-radius:3px;overflow:hidden}
+.country-bar>span{display:block;height:100%;background:var(--lime);border-radius:3px}

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normalizePublicDomain,replay,locationFields} from '../worker/index.mjs';
+import {normalizePublicDomain,replay,locationFields,playCountry} from '../worker/index.mjs';
 import '../js/game.js';
 import '../js/generator.js';
 const domain='google.com',Game=globalThis.AhilinkoGame,G=globalThis.AhilinkoGenerator;
@@ -16,3 +16,14 @@ assert.equal(replay(domain,[{kind:'kick',ms:60000}]),null);assert.equal(replay(d
 assert.equal(replay(domain,[{kind:'kick',ms:200},{kind:'hat',ms:100}]),null);
 assert.deepEqual(locationFields('UA','Київ'),{country:'UA',city:'Київ'});assert.equal(locationFields('UA','<script>'),null);
 console.log('Worker replay and validation passed.');
+
+assert.equal(playCountry({country:'UA'}),'UA');for(const c of [null,{}, {country:'XX'},{country:'T1'},{country:'ZZ'},{country:'usa'}])assert.equal(playCountry(c),null);
+const worker=(await import('../worker/index.mjs')).default;
+const mockDB={prepare(sql){return {sql,bind(...args){this.args=args;return this;}};},async batch(stmts){
+ assert.equal(stmts.length,3);assert.match(stmts[1].sql,/last_play_at/);assert.ok(Number.isFinite(stmts[1].args[0]));assert.match(stmts[2].sql,/LIMIT 10/);
+ return [{results:[{domains:2,players:3,total_plays:7,countries:2}]},{results:[{n:1}]},{results:[{country:'UA',plays:4},{country:'US',plays:3}]}];
+}};
+const response=await worker.fetch(new Request('https://worker.example.com/stats'),{DB:mockDB});
+assert.equal(response.status,200);
+assert.deepEqual(await response.json(),{domains:2,players:3,totalPlays:7,countries:2,activePlayers:1,topCountries:[{country:'UA',plays:4},{country:'US',plays:3}]});
+console.log('Global stats API response passed.');

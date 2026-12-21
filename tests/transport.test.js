@@ -25,7 +25,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const submit=()=>el('domainForm').listeners.submit({preventDefault(){}});
 const key=code=>events.keydown({code,target:{tagName:'BODY'},preventDefault(){}});
 (async()=>{
- assert.equal(el('domainPlayText').textContent,'Play');assert.equal(el('discoverList').children.length,8);assert.equal(el('globalRank').textContent,'—');assert.equal(el('discoverTrending').hidden,true);
+ assert.equal(el('domainPlayText').textContent,'Play');assert.equal(el('discoverList').children.length,8);assert.equal(el('totalDomains').textContent,'—');assert.equal(el('discoverTrending').hidden,true);
  el('discoverRecent').listeners.click();assert.equal(el('discoverEmpty').hidden,false);
  submit();await flush();assert.equal(el('domainPlayText').textContent,'Pause');assert.ok(timer);assert.equal(stats.local('ahilinko.com').plays,1);
  time=.3;timer();const before=canceled;submit();await flush();assert.equal(el('listenText').textContent,'Resume');assert.equal(timer,null);assert.ok(canceled>before);
@@ -34,11 +34,21 @@ const key=code=>events.keydown({code,target:{tagName:'BODY'},preventDefault(){}}
  el('play').listeners.click();await flush();assert.equal(el('playText').textContent,'Stop challenge');assert.equal(el('best').textContent,'60s');assert.equal(stats.local('ahilinko.com').plays,2);
  const first=new Game.MinuteChallenge(G.generate('ahilinko.com').pattern).pending(),codes={hat:'KeyW',kick:'Space',crash:'KeyD',snare:'KeyA'};
  for(const kind of first){time+=.1;key(codes[kind]);await flush();}
- assert.equal(Number(el('score').textContent),first.length);time+=61;timer();await flush();assert.equal(timer,null);assert.equal(el('playText').textContent,'60s Challenge');assert.equal(stats.local('ahilinko.com').best,first.length);assert.equal(el('personalBest').textContent,String(first.length));assert.equal(el('recordForm').hidden,true);
+ assert.equal(Number(el('score').textContent),first.length);time+=61;timer();await flush();assert.equal(timer,null);assert.equal(el('playText').textContent,'60s Challenge');assert.equal(stats.local('ahilinko.com').best,first.length);assert.match(el('result').textContent,/Your best for this domain/);
  await el('share').listeners.click();assert.equal(new URL(clipboard).searchParams.get('mode'),'minute-v1');assert.equal(new URL(clipboard).searchParams.get('score'),String(first.length));
- el('domain').value='google.com';submit();await flush();assert.equal(el('trackDomain').textContent,'google.com');assert.equal(el('styleName').textContent,G.generate('google.com').style.toUpperCase());assert.equal(el('personalBest').textContent,'—');assert.equal(el('globalRank').textContent,'—');
+ el('domain').value='google.com';submit();await flush();assert.equal(el('trackDomain').textContent,'google.com');assert.equal(el('styleName').textContent,G.generate('google.com').style.toUpperCase());assert.equal(el('uniquePlayers').textContent,'—');assert.equal(el('totalDomains').textContent,'—');
  drums.find(d=>d.dataset.instrument==='kick').listeners.pointerdown({button:0,pointerType:'mouse',preventDefault(){}});await flush();assert.equal(timer,null);assert.equal(hits.at(-1)[0],'kick');
  el('play').listeners.click();await flush();el('domain').value='eproves.com';submit();await flush();assert.equal(stats.local('google.com').best,null);
  el('discoverRecommended').listeners.click();assert.equal(el('discoverList').children.length,8);el('discoverList').children[0].listeners.click();await flush();assert.equal(el('trackDomain').textContent,'github.com');
- console.log('Transport tests passed: pause/resume, manual input, timed challenge, local best, domain switch, share, no fake rank.');
+ // Online panel: a single global snapshot must survive domain changes.
+ const globalSnapshot={domains:12,players:8,totalPlays:43,countries:2,activePlayers:3,topCountries:[{country:'UA',plays:30},{country:'US',plays:13}]};
+ let reads=0;const online={...stats,enabled:true,global:async()=>{reads++;return globalSnapshot;},discover:async()=>({domains:['google.com']})};
+ context.window.AhilinkoStats={createClient:()=>online};
+ vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../js/app.js'),'utf8'),context);await flush();
+ assert.equal(el('totalDomains').textContent,'12');assert.equal(el('uniquePlayers').textContent,'8');
+ assert.equal(el('totalPlays').textContent,'43');assert.equal(el('totalCountries').textContent,'2');assert.equal(el('activePlayers').textContent,'3');
+ assert.equal(el('topCountries').children.length,2);assert.equal(el('topCountries').children[0].children[0].children[2].textContent,'30');
+ el('domain').value='eproves.com';submit();await flush();assert.equal(el('trackDomain').textContent,'eproves.com');
+ assert.equal(el('totalDomains').textContent,'12');assert.equal(el('uniquePlayers').textContent,'8');assert.ok(reads>=2);
+ console.log('Transport tests passed: pause/resume, manual input, timed challenge, local best, domain switch, share, no fake totals.');
 })().catch(e=>{console.error(e);process.exitCode=1});

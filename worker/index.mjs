@@ -24,6 +24,8 @@ export function locationFields(country,city){
  if(city&&!/^[\p{L}\p{M}][\p{L}\p{M} .’'\-]{0,47}$/u.test(city))return null;
  return {country:country||null,city:city||null};
 }
+// Cloudflare-derived country only. Never trust client-supplied geography or store IP/city.
+export function playCountry(cf){const country=cf?.country;return typeof country==='string'&&/^[A-Z]{2}$/.test(country)&&!['XX','ZZ'].includes(country)?country:null;}
 function json(body,status,cors){return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...cors}});}
 export default {async fetch(req,env){
  const origin=req.headers.get('Origin'),allowed=String(env.ALLOWED_ORIGINS||'https://ahilinko.com,https://www.ahilinko.com,https://kobetsmatviy.github.io').split(',').map(x=>x.trim());
@@ -34,6 +36,15 @@ export default {async fetch(req,env){
  const url=new URL(req.url),DB=env.DB;
  const now=Date.now();
  try{
+  if(req.method==='GET'&&url.pathname==='/stats'){
+   const results=await DB.batch([
+    DB.prepare('SELECT domains,players,total_plays,countries FROM global_totals WHERE id=1'),
+    DB.prepare('SELECT count(*) AS n FROM global_players WHERE last_play_at>=?').bind(now-300000),
+    DB.prepare('SELECT country,plays FROM country_plays ORDER BY plays DESC,country ASC LIMIT 10')
+   ]);
+   const totals=results[0].results[0];if(!totals)return send({error:'Stats not initialized'},503);
+   return send({domains:totals.domains,players:totals.players,totalPlays:totals.total_plays,countries:totals.countries,activePlayers:results[1].results[0].n,topCountries:results[2].results});
+  }
   if(req.method==='GET'&&url.pathname==='/domain'){
    const domain=normalizePublicDomain(url.searchParams.get('name'));if(!domain)return send({error:'domain'},400);
    const row=await DB.prepare('SELECT total_plays,unique_players FROM domains WHERE domain=?').bind(domain).first();
@@ -65,7 +76,7 @@ export default {async fetch(req,env){
    // Idempotency and a conservative per-device limit. Anonymous IDs cannot prove human identity.
    const recent=await DB.prepare('SELECT count(*) AS n FROM plays WHERE device=? AND started_at>?').bind(data.device,now-60000).first();
    if(recent.n>=20)return send({error:'rate limit'},429);
-   await DB.prepare('INSERT OR IGNORE INTO plays(id,domain,device,kind,started_at) VALUES(?,?,?,?,?)').bind(data.id,domain,data.device,data.kind,now).run();
+   await DB.prepare('INSERT OR IGNORE INTO plays(id,domain,device,kind,started_at,country) VALUES(?,?,?,?,?,?)').bind(data.id,domain,data.device,data.kind,now,playCountry(req.cf)).run();
    const saved=await DB.prepare('SELECT device,domain,kind FROM plays WHERE id=?').bind(data.id).first();
    return saved?.device===data.device&&saved.domain===domain&&saved.kind===data.kind?send({id:data.id}):send({error:'conflict'},409);
   }

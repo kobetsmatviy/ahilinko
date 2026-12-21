@@ -9,14 +9,14 @@
 <meta property="og:description" content="What does your website sound like? Play a free online drum game with beats shaped by domain names.">
 <title>Online Drum Game – Play Drums Online | Ahilinko</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 <script defer src="js/generator.js?v=7"></script>
 <script defer src="js/samples.js?v=3"></script>
 <script defer src="js/audio.js?v=6"></script>
 <script defer src="js/game.js?v=5"></script>
 <script defer src="js/stats-config.js?v=1"></script>
-<script defer src="js/stats.js?v=1"></script>
-<script defer src="js/app.js?v=12"></script>
+<script defer src="js/stats.js?v=2"></script>
+<script defer src="js/app.js?v=13"></script>
 </head>
 <body>
 <header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition" id="audioKit" role="status" title="Audio engine">AUDIO · READY</span></div></header>
@@ -50,20 +50,21 @@
 <button type="button" id="share" class="secondary transport-btn share"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Share</span></button>
 </div>
 <div class="scoreboard" id="scoreboard" hidden><div><span class="tiny">HIT ACCURACY</span><strong id="accuracy">—</strong></div><div><span class="tiny">SCORE</span><strong id="score">0</strong></div><div><span class="tiny">COMBO</span><strong id="combo">0×</strong></div><div><span class="tiny">TIME LEFT</span><strong id="best">60s</strong></div></div>
-<div id="recordForm" class="record-form" hidden><p>Publish your score anonymously. Country and city are optional and public.</p><form id="publishScore"><label>Country <select id="recordCountry"><option value="">Not shared</option></select></label><label>City <input id="recordCity" maxlength="48" placeholder="Optional" autocomplete="off"></label><button class="secondary" type="submit" id="publishButton">Submit score</button></form></div>
 <p id="incomingChallenge" class="result" hidden></p>
 <p id="result" class="result" aria-live="polite" hidden></p>
 <div class="share-feedback" id="feedback" role="status"></div>
 </section>
 <aside class="side-panel analytics" aria-labelledby="analyticsHeading">
-<div class="panel-head"><h2 id="analyticsHeading">Domain Stats</h2></div>
-<div class="insight-domain" id="insightDomain">ahilinko.com</div>
-<div class="stat-block"><div class="stat-label">Rank</div><strong id="globalRank" class="stat-big">—</strong></div>
-<div class="stat-counts"><div><div class="stat-label">Unique Players</div><strong id="uniquePlayers">—</strong></div><div><div class="stat-label">Total Plays</div><strong id="totalPlays">—</strong></div></div>
-<div class="stat-block world-record"><div class="stat-label">World Record in 60 sec</div><strong id="worldRecord" class="stat-big">—</strong><span class="stat-unit">points</span></div>
-<div class="stat-block"><h3>Top 5 Players</h3><table class="leaderboard"><thead><tr><th>#</th><th>Country</th><th>City</th><th>Score</th></tr></thead><tbody id="topPlayers"></tbody></table><p id="leaderboardEmpty" class="panel-note">No global results yet.</p></div>
-<div class="personal-record"><div class="stat-label">Your Personal Best</div><strong id="personalBest" class="stat-big">—</strong><span class="stat-unit">points</span></div>
-<p id="statsStatus" class="panel-note" role="status">Global stats not connected.</p>
+<div class="panel-head"><h2 id="analyticsHeading">Global Stats</h2></div>
+<div class="global-counts">
+<div><div class="stat-label">Domains</div><strong id="totalDomains">—</strong></div>
+<div><div class="stat-label">Players</div><strong id="uniquePlayers">—</strong></div>
+<div><div class="stat-label">Total Plays</div><strong id="totalPlays">—</strong></div>
+<div><div class="stat-label">Countries</div><strong id="totalCountries">—</strong></div>
+</div>
+<div class="active-stat"><span class="stat-label">Active Players <small>· last 5 min</small></span><strong id="activePlayers">—</strong></div>
+<div class="country-section"><div class="country-heading"><h3>Top Countries</h3><span>Plays</span></div><ol id="topCountries" class="country-list"></ol><p id="countriesEmpty" class="panel-note">Global stats not connected.</p></div>
+<p id="statsStatus" class="panel-note" role="status" hidden></p>
 </aside>
 <aside class="side-panel discover" aria-labelledby="discoverHeading">
 <div class="panel-head"><h2 id="discoverHeading">Discover domain beats</h2><button type="button" class="shuffle" id="randomDomain" title="Play a random recommended domain">Shuffle ↗</button></div>

@@ -2,7 +2,7 @@
 'use strict';
 const G=window.AhilinkoGenerator,A=window.AhilinkoAudio,Game=window.AhilinkoGame;
 const $=id=>document.getElementById(id);
-const S=window.AhilinkoStats.createClient();let statsToken=0,roundStarted=0,roundSession=null,completedRound=null;
+const S=window.AhilinkoStats.createClient();let statsToken=0,roundStarted=0,completedRound=null;
 const keys={Space:'kick',KeyA:'snare',KeyW:'hat',KeyD:'crash'};
 const names={hat:'HAT',snare:'SNARE',kick:'KICK',crash:'CRASH'};
 const keyLabels={hat:'W',snare:'A',kick:'SPACE',crash:'D'};
@@ -87,26 +87,31 @@ function syncTransport(){
  const playing=mode==='game'||pendingMode==='game';$('play').setAttribute('aria-pressed',String(playing));$('playText').textContent=playing?'Stop challenge':'60s Challenge';
 }
 const rankFormat=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
+const countryNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null;
+let statsData=null;
 function renderStats(data=null){
- const local=S.local(track.domain);
- $('globalRank').textContent=data?.rank?'#'+rankFormat(data.rank):'—';
- $('uniquePlayers').textContent=data?rankFormat(data.uniquePlayers):'—';
- $('totalPlays').textContent=data?rankFormat(data.totalPlays):'—';
- $('worldRecord').textContent=data?.worldRecord!=null?rankFormat(data.worldRecord):'—';
- $('personalBest').textContent=local.best===null?'—':rankFormat(local.best);
- const rows=$('topPlayers');rows.replaceChildren();
- for(const [i,player] of (data?.topPlayers||[]).slice(0,5).entries()){
-  const tr=document.createElement('tr');
-  for(const value of [i+1,player.country||'—',player.city||'—',rankFormat(player.score)]){const td=document.createElement('td');td.textContent=value;tr.append(td);}rows.append(tr);
+ for(const [id,key] of [['totalDomains','domains'],['uniquePlayers','players'],['totalPlays','totalPlays'],['totalCountries','countries'],['activePlayers','activePlayers']])$(id).textContent=rankFormat(data?.[key]);
+ const list=$('topCountries');list.replaceChildren();
+ const countries=Array.isArray(data?.topCountries)?data.topCountries.filter(x=>x&&/^[A-Z]{2}$/.test(x.country)&&Number.isSafeInteger(x.plays)&&x.plays>0).slice(0,10):[];
+ const max=Math.max(1,...countries.map(x=>x.plays));
+ for(const [i,item] of countries.entries()){
+  const li=document.createElement('li'),row=document.createElement('div');row.className='country-row';
+  const rank=document.createElement('span');rank.className='country-rank';rank.textContent=i+1;
+  const name=document.createElement('span');name.className='country-name';const flag=String.fromCodePoint(...Array.from(item.country,c=>127397+c.charCodeAt(0)));name.textContent=flag+' '+(countryNames?.of(item.country)||item.country);
+  const count=document.createElement('span');count.className='country-value';count.textContent=rankFormat(item.plays);
+  const bar=document.createElement('div');bar.className='country-bar';bar.setAttribute('aria-hidden','true');const fill=document.createElement('span');fill.style.width=(item.plays/max*100)+'%';bar.append(fill);row.append(rank,name,count);li.append(row,bar);list.append(li);
  }
- $('leaderboardEmpty').hidden=rows.children.length>0;
- $('leaderboardEmpty').textContent=data?'No completed rounds yet.':'Global results unavailable.';
- $('statsStatus').textContent=data?'Global game statistics.':(S.enabled?'Global stats unavailable.':'Global stats not connected.')+' This device: '+rankFormat(local.plays)+' plays.';
+ $('countriesEmpty').hidden=countries.length>0;
+ $('countriesEmpty').textContent=data?'No country activity yet.':S.enabled?'Global stats unavailable.':'Global stats not connected.';
+ $('statsStatus').hidden=true;
 }
-let statsDomain=null,statsData=null;
 async function refreshStats(){
- const token=++statsToken,domain=track.domain;if(statsDomain!==domain){statsDomain=domain;statsData=null;}renderStats(statsData);
- const data=await S.domain(domain);if(token===statsToken&&track.domain===domain){statsData=data;renderStats(data);}
+ const token=++statsToken;
+ const data=await S.global();
+ if(token!==statsToken)return;
+ if(data){statsData=data;renderStats(data);}
+ else if(statsData){$('statsStatus').textContent='Showing last available stats.';$('statsStatus').hidden=false;}
+ else renderStats(null);
 }
 function renderScore(){
  if(!game)return;const s=game.stats();$('accuracy').textContent=s.accuracy+'%';$('score').textContent=s.score;$('combo').textContent=s.combo+'×';$('best').textContent=game.finished?'0s':Math.max(0,Math.ceil(60-(A.now()-roundStarted)))+'s';
@@ -145,15 +150,15 @@ function renderSound(){
 }
 function setTrack(value,updateUrl=true){
  let generated;try{generated=G.generate(value);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return false;}
- stop();game=null;roundSession=null;completedRound=null;track=generated;$('insightDomain').textContent=track.domain;renderDiscover();void refreshStats();$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);renderSound();$('scoreboard').hidden=true;$('result').hidden=true;$('recordForm').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
+ stop();game=null;completedRound=null;track=generated;renderDiscover();$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);renderSound();$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
  if(updateUrl){const url=new URL(document.baseURI||location.href);url.search='';url.searchParams.set('domain',track.domain);try{history.replaceState(null,'',url);}catch{}}
  return true;
 }
 function finishGame(){
  if(mode!=='game'||!game||game.finished)return;
- const s=game.finish();S.saveBest(track.domain,s.score);completedRound={session:roundSession,events:game.events.slice(),domain:track.domain,score:s.score};stop('Challenge complete');renderScore();void refreshStats();
- $('result').hidden=false;$('result').textContent='60-second challenge complete · '+s.score+' points · '+s.hitCount+' correct · '+s.extra+' wrong.';
- $('recordForm').hidden=!S.enabled;$('publishButton').disabled=false;
+ const s=game.finish();S.saveBest(track.domain,s.score);completedRound={domain:track.domain,score:s.score};stop('Challenge complete');renderScore();
+ $('result').hidden=false;$('result').textContent='60-second challenge complete · '+s.score+' points · '+s.hitCount+' correct · '+s.extra+' wrong. Your best for this domain: '+S.local(track.domain).best+' points.';
+
 }
 function tickRound(){if(mode!=='game'||!game)return;if(A.now()-roundStarted>=60)finishGame();else renderScore();}
 function schedule(){
@@ -196,8 +201,8 @@ async function start(kind){
  try{await readyAudio();}catch(e){if(token===playToken){stop('Audio error');message(e.message||'Audio could not start.');}return;}
  if(token!==playToken)return;
  const domain=track.domain;
- if(!continuing){const session=S.play(domain,kind==='game'?'challenge':'listen');if(kind==='game')roundSession=session;void session.remote.then(()=>{if(track.domain===domain){void refreshStats();if(['trending','new'].includes(discoverMode))void selectDiscover(discoverMode);}});}
- if(kind==='game'){completedRound=null;$('recordForm').hidden=true;}
+ if(!continuing){const session=S.play(domain,kind==='game'?'challenge':'listen');void session.remote.then(()=>{void refreshStats();if(track.domain===domain){if(['trending','new'].includes(discoverMode))void selectDiscover(discoverMode);}});}
+ if(kind==='game'){completedRound=null;}
  pendingMode=null;mode=kind;stepDuration=60/track.bpm/4;lastVisual=-99;firstStep=resume;nextStep=resume;startedAt=A.now()+.085-G.stepOffset(track,resume)*stepDuration;
  const bar=Math.floor((resume%(track.bars*16))/16);renderPattern(bar);$('barLabel').textContent='BAR '+(bar+1)+' / '+track.bars+' · 4/4';syncTransport();
  $('result').hidden=true;
@@ -237,16 +242,6 @@ $('discoverRecent').addEventListener('click',()=>selectDiscover('recent'));
 $('discoverTrending').addEventListener('click',()=>selectDiscover('trending'));
 $('discoverNew').addEventListener('click',()=>selectDiscover('new'));
 $('randomDomain').addEventListener('click',()=>{const options=(globalDiscover.length?globalDiscover:recommended).filter(d=>d!==track?.domain);if(options.length)playDomain(options[Math.floor(Math.random()*options.length)]);});
-const countries='AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW'.split(' ');
-const displayNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null;
-for(const code of countries.sort((a,b)=>(displayNames?.of(a)||a).localeCompare(displayNames?.of(b)||b))){const option=document.createElement('option');option.value=code;option.textContent=displayNames?.of(code)||code;$('recordCountry').append(option);}
-$('publishScore').addEventListener('submit',async e=>{
- e.preventDefault();const round=completedRound;if(!round||round.domain!==track.domain)return;
- $('publishButton').disabled=true;const result=await S.publish(round.session,round.events,$('recordCountry').value,$('recordCity').value.trim());
- if(completedRound!==round)return;
- if(result?.ok){$('recordForm').hidden=true;message('Score submitted.');void refreshStats();}
- else{$('publishButton').disabled=false;message('Score not submitted. Your personal best is saved locally.');}
-});
 $('listen').addEventListener('click',()=>start('listen'));$('play').addEventListener('click',()=>start('game'));$('share').addEventListener('click',share);
 document.querySelectorAll('.drum').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();strike(el.dataset.instrument);});el.addEventListener('click',e=>{if(e.detail===0)strike(el.dataset.instrument);});});
 document.querySelectorAll('button[data-domain]').forEach(el=>el.addEventListener('click',()=>{playDomain(el.dataset.domain);}));
@@ -256,5 +251,5 @@ const params=new URLSearchParams(location.search),preset=params.get('domain')||d
 const validPreset=setTrack(preset,false);if(!validPreset)setTrack('ahilinko.com',false);
 const sharedScore=params.get('score');
 if(validPreset&&params.get('mode')==='minute-v1'&&sharedScore!==null&&/^\d{1,4}$/.test(sharedScore)&&Number(sharedScore)<=1500){$('incomingChallenge').hidden=false;$('incomingChallenge').textContent='Friend’s 60-second score · '+Number(sharedScore)+' points (shared, unverified). Can you beat it?';}
-if(S.enabled)void selectDiscover(discoverMode);
+renderStats();if(S.enabled){void refreshStats();void selectDiscover(discoverMode);setInterval(()=>{if(!document.hidden)void refreshStats();},60000);}
 })();

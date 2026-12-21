@@ -22,14 +22,15 @@ Open http://localhost:8000. Audio requires a user gesture.
 
 Without a configured API, global statistics display unavailable, not fabricated data. Local personal best and play count work. Discovery is curated plus browser-local recent domains.
 
-With the API:
-- Rank: position by number of unique browser IDs per domain (ties share rank); no position delta.
-- Unique Players: distinct anonymous IDs in this browser storage, not verified people; clearing storage or switching browsers may create a new ID.
-- Total Plays: count of started Listen or Challenge sessions; pause/resume does not increase the count. Device ID and normalized domain are sent on play.
-- World Record: highest voluntarily published completed 60-second score for that domain.
-- Top 5 Players: each browser ID's highest submitted score, optional self-reported country and city; no user names, no public device IDs, no IP-based location collection by the app. Location is explicitly optional and public.
-- Recent local domains are not shared unless played. Global Trending uses unique players first over seven days; New uses first recorded play.
-- Server recomputes score from input events, checks session duration and applies basic throttling. This isn't cheat-proof; automated input or multiple IDs can manipulate scores.
+With the API the left panel is global and never depends on the currently selected domain:
+- Domains: distinct normalized public domain names with a recorded play.
+- Players: distinct anonymous browser IDs across all domains, not verified people. Clearing storage or switching browsers can create a new ID.
+- Total Plays: starting Listen or Challenge counts once; pause/resume and individual manual drum hits do not count.
+- Countries: distinct known country codes from recorded plays. Top 10 Countries ranks by number of plays, not visitors.
+- Active Players (last 5 min): distinct players that started a play within the last five minutes, not a live concurrent-user count. The panel refreshes after a play and every minute while the tab is open.
+- Country comes from Cloudflare's request metadata, approximated from the network. Only country code, anonymous browser ID, domain, play kind and start time are recorded for plays; no IP address or city is stored in the app database for this purpose. Unknown locations are excluded from country counts. No Google Analytics or Search Console integration.
+- Recent local domains are not shared unless played. Trending uses unique players first over seven days; New uses first recorded play.
+- Personal best and sharing remain local. The earlier score-publishing UI is removed; legacy score API/tables remain for backwards compatibility. Rate limits are basic; automated input or multiple IDs can still distort counts.
 
 ### Setup (not deployed by this repository)
 
@@ -42,6 +43,8 @@ npx wrangler d1 create ahilinko-stats
 npx wrangler d1 execute ahilinko-stats --remote --file=schema.sql
 npx wrangler deploy
 ```
+
+For a database already initialized using the previous schema, apply `worker/migrate-v2.sql` exactly once before reapplying `schema.sql`. Old plays keep unknown country; global aggregates backfill from recorded data. A fresh database only needs `schema.sql`.
 
 Copy the deployed HTTPS Worker URL into `js/stats-config.js` / `apiBase`. Adjust `ALLOWED_ORIGINS` in the Worker if hosting elsewhere. If local HTTP testing is needed, use a separate development Worker/config. Never expose credentials. Production DB and endpoints have not been provisioned or verified against Cloudflare here.
 

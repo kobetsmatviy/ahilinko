@@ -19,7 +19,7 @@ for(const r of rows){
  const page=template.replace('<head>','<head>\n<base href="../../">\n<link rel="canonical" href="'+url+'">')
   .replace(/<title>.*?<\/title>/,'<title>'+title+'</title>').replace(/(<meta name="description" content=")[^"]*"/,'$1'+desc+'"').replace(/(<meta property="og:title" content=")[^"]*"/,'$1'+title+'"').replace(/(<meta property="og:description" content=")[^"]*"/,'$1'+desc+'"')
   .replace('<body>','<body data-domain="'+domain+'">').replace(/<h1>.*?<\/h1>/,'<h1>Play drums for<br><em>'+domain+'</em></h1>').replace(/<p class="sub">.*?<\/p>/,'<p class="sub">'+desc+'</p>')
-  .replace(/(id="domain"[^>]*value=")ahilinko\.com"/,'$1'+domain+'"').replace(/(id="trackDomain">)ahilinko\.com/,'$1'+domain).replace(/(id="insightDomain">)ahilinko\.com/,'$1'+domain)
+  .replace(/(id="domain"[^>]*value=")ahilinko\.com"/,'$1'+domain+'"').replace(/(id="trackDomain">)ahilinko\.com/,'$1'+domain)
   .replace('</main>','<p class="sub" style="text-align:center;margin:24px auto">Catalog snapshot: '+r.unique_players+' unique browser players, '+r.total_plays+' recorded plays. '+track.style+' · '+track.bpm+' BPM. <a href="domains/">Explore more domain beats</a>.</p>\n</main>');
  const folder=resolve(out,'domain',domain);await mkdir(folder,{recursive:true});await writeFile(resolve(folder,'index.html'),page);links.push({domain,url});
 }
