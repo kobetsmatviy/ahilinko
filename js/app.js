@@ -2,16 +2,16 @@
 'use strict';
 const G=window.AhilinkoGenerator,A=window.AhilinkoAudio,Game=window.AhilinkoGame;
 const $=id=>document.getElementById(id);
-const D=window.AhilinkoDomainData?.createClient(),R=window.AhilinkoDomainAge?.createClient();let domainDataToken=0;
+const S=window.AhilinkoStats.createClient();let statsToken=0,roundStarted=0,roundSession=null,completedRound=null;
 const keys={Space:'kick',KeyA:'snare',KeyW:'hat',KeyD:'crash'};
 const names={hat:'HAT',snare:'SNARE',kick:'KICK',crash:'CRASH'};
 const keyLabels={hat:'W',snare:'A',kick:'SPACE',crash:'D'};
 const colors={hat:'var(--hat)',snare:'var(--snare)',kick:'var(--kick)',crash:'var(--crash)'};
-let soundLocked=false,sharedSound=false,latestData=null,latestAge=null,ageLoading=false,rankLoading=false;
+
 let track,mode='idle',pendingMode=null,pausedStep=null,firstStep=0,timer=null,raf=null,game=null,startedAt=0,stepDuration=0,nextStep=0,lastVisual=-99,playToken=0,feedbackTimer;const flashTimers={};let cells=[],displayBar=0;
 const examples=["drummersurvival.com","alexakhilova.com","seobaza.com.ua","eproves.com","corydo.com","motsac.com","whatsuits.me","google.com","ahrefs.com"];
 const recommended=["github.com","youtube.com","wikipedia.org","reddit.com","spotify.com","semrush.com","stackoverflow.com","cloudflare.com"];
-let discoverMode='recommended',sessionRecents=[];
+let discoverMode=S.enabled?'trending':'recommended',sessionRecents=[],discoveryToken=0,globalDiscover=[];
 const FALLBACK_ICON='assets/favicon.svg';
 const RECENT_KEY='ahilinko:recent-domains:v1';
 let suggestions=[],suggestionIndex=-1;
@@ -31,9 +31,10 @@ function rememberDomain(domain){
 }
 function renderDiscover(){
  const list=$('discoverList');list.replaceChildren();
- const isRecent=discoverMode==='recent',domains=isRecent?recentDomains():recommended;
- $('discoverRecommended').setAttribute('aria-pressed',String(!isRecent));$('discoverRecent').setAttribute('aria-pressed',String(isRecent));
- $('discoverEmpty').hidden=domains.length>0;$('discoverNote').textContent=isRecent?'Saved on this browser only.':'A curated selection, not a live ranking.';
+ const isRecent=discoverMode==='recent',global=['trending','new'].includes(discoverMode),domains=isRecent?recentDomains():global?globalDiscover:recommended;
+ $('discoverRecommended').hidden=S.enabled;$('discoverTrending').hidden=!S.enabled;$('discoverNew').hidden=!S.enabled;
+ for(const [id,name] of [['discoverRecommended','recommended'],['discoverRecent','recent'],['discoverTrending','trending'],['discoverNew','new']])$(id).setAttribute('aria-pressed',String(discoverMode===name));
+ $('discoverEmpty').hidden=domains.length>0;$('discoverEmpty').textContent=global?'No domains available yet.': 'No domains played yet. Start a beat to build your history.';$('discoverNote').textContent=isRecent?'Saved on this browser only.':global?'Based on actual recorded plays.':'A curated selection, not a live ranking.';
  for(const domain of domains){
   const btn=document.createElement('button');btn.type='button';btn.className='discover-item';btn.setAttribute('aria-label','Play '+domain);
   if(domain===track?.domain)btn.classList.add('is-active');
@@ -43,6 +44,10 @@ function renderDiscover(){
   const play=document.createElement('span');play.className='discover-play';play.textContent='▶';play.setAttribute('aria-hidden','true');
   btn.append(img,name,play);btn.addEventListener('click',()=>playDomain(domain));list.append(btn);
  }
+}
+async function selectDiscover(name){
+ discoverMode=name;globalDiscover=[];const token=++discoveryToken;renderDiscover();
+ if(['trending','new'].includes(name)){const data=await S.discover(name);if(token!==discoveryToken)return;globalDiscover=(data?.domains||[]).filter(d=>typeof d==='string');renderDiscover();}
 }
 function closeSuggestions(){
  $('domainSuggestions').hidden=true;$('domain').setAttribute('aria-expanded','false');$('domain').removeAttribute('aria-activedescendant');suggestionIndex=-1;
@@ -79,73 +84,33 @@ function syncTransport(){
  const domainActive=listening&&same;
  $('domainPlay').setAttribute('aria-pressed',String(domainActive));$('domainPlayText').textContent=domainActive?'Pause':'Play';
  $('listen').setAttribute('aria-pressed',String(listening));$('listenText').textContent=listening?'Pause':pausedStep!==null?'Resume':'Listen';
- const playing=mode==='game'||pendingMode==='game';$('play').setAttribute('aria-pressed',String(playing));$('playText').textContent=playing?'Stop challenge':'Play challenge';
+ const playing=mode==='game'||pendingMode==='game';$('play').setAttribute('aria-pressed',String(playing));$('playText').textContent=playing?'Stop challenge':'60s Challenge';
 }
-const rankFormat=n=>Number(n).toLocaleString('en-US');
-function formatPeriod(period){const [year,month]=period.split('_');return month.charAt(0).toUpperCase()+month.slice(1)+' '+year;}
-function setCheckState(){$('checkDomainData').disabled=rankLoading||ageLoading;}
-function renderDomainData(data){
- latestData=['ok','not_found'].includes(data?.status)?data:null;
- rankLoading=data?.status==='loading';setCheckState();
- const status=$('domainDataStatus'),detail=$('domainDataDetail');
- $('rankHistory').hidden=true;$('rankHistoryList').replaceChildren();
- $('rankStats').hidden=false;$('pageRank').textContent=rankLoading?'Checking…':data?.status==='ok'?'#'+rankFormat(data.latest.pageRank):data?.status==='not_found'?'Unranked':data?'Unavailable':'—';
- $('rankNote').textContent='Lower rank = higher position in the index.';
- status.textContent=!data?'Check domain data':rankLoading?'Checking PageRank…':data.status==='ok'?'PageRank found':data.status==='not_found'?'Not in the PageRank index':'Rank service unavailable';
- detail.textContent=!data?'Uses public rank and registration services.':rankLoading?'Your current beat stays unchanged.':data.status==='not_found'?'Unranked is a game rule, not proof of zero backlinks.':data.status==='ok'?(data.matchedDomain!==data.domain?'Data for '+data.matchedDomain+' · ':'')+'As of '+formatPeriod(data.latest.period)+(data.stale?' · expired cache':data.cache?' · cached':''):'A name-based rhythm is available.';
- if(data?.status==='ok'){
-  const points=[...(data.history||[])].filter(p=>p.period!==data.latest.period);points.push(data.latest);
-  const recent=points.slice(-5).reverse();$('rankHistory').hidden=recent.length<2;
-  for(const p of recent){const li=document.createElement('li'),period=document.createElement('span'),rank=document.createElement('strong');period.textContent=formatPeriod(p.period);rank.textContent='#'+rankFormat(p.pageRank);li.append(period,rank);$('rankHistoryList').append(li);}
+const rankFormat=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
+function renderStats(data=null){
+ const local=S.local(track.domain);
+ $('globalRank').textContent=data?.rank?'#'+rankFormat(data.rank):'—';
+ $('uniquePlayers').textContent=data?rankFormat(data.uniquePlayers):'—';
+ $('totalPlays').textContent=data?rankFormat(data.totalPlays):'—';
+ $('worldRecord').textContent=data?.worldRecord!=null?rankFormat(data.worldRecord):'—';
+ $('personalBest').textContent=local.best===null?'—':rankFormat(local.best);
+ const rows=$('topPlayers');rows.replaceChildren();
+ for(const [i,player] of (data?.topPlayers||[]).slice(0,5).entries()){
+  const tr=document.createElement('tr');
+  for(const value of [i+1,player.country||'—',player.city||'—',rankFormat(player.score)]){const td=document.createElement('td');td.textContent=value;tr.append(td);}rows.append(tr);
  }
- const trend=G.rankTrend(latestData),growth=$('rankGrowth');
- growth.classList.toggle('growing',trend?.change>0);growth.classList.toggle('declining',trend?.change<0);
- growth.textContent=trend?(trend.change>0?'+':'')+trend.change.toFixed(1)+'%':'—';
- $('growthNote').textContent=trend?formatPeriod(trend.previous)+' → '+formatPeriod(trend.latest):'Two observed ranks are needed.';
- renderMetricEffects();renderSoundAction();
+ $('leaderboardEmpty').hidden=rows.children.length>0;
+ $('leaderboardEmpty').textContent=data?'No completed rounds yet.':'Global results unavailable.';
+ $('statsStatus').textContent=data?'Global game statistics.':(S.enabled?'Global stats unavailable.':'Global stats not connected.')+' This device: '+rankFormat(local.plays)+' plays.';
 }
-function renderAgeData(data){
- latestAge=data?.status==='ok'?data:null;ageLoading=data?.status==='loading';setCheckState();
- if(latestAge){
-  const date=new Date(latestAge.registeredAt),now=new Date();
-  let months=(now.getUTCFullYear()-date.getUTCFullYear())*12+now.getUTCMonth()-date.getUTCMonth()-(now.getUTCDate()<date.getUTCDate()?1:0);
-  months=Math.max(0,months);const years=Math.floor(months/12);
-  $('domainAge').textContent=years?years+' '+(years===1?'year':'years'):months?months+' '+(months===1?'month':'months'):'< 1 month';
-  $('ageNote').textContent='Registered '+date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})+(data.matchedDomain!==data.domain?' · '+data.matchedDomain:'')+(data.cache?' · cached':'');
- }else{
-  $('domainAge').textContent=ageLoading?'Checking…':data?'Unavailable':'—';
-  $('ageNote').textContent=data?.reason==='unsupported'?'No supported RDAP registry for this TLD.':data?.reason==='non_public'?'No public registration lookup.':'Registration date via RDAP.';
- }
- renderMetricEffects();renderSoundAction();
+let statsDomain=null,statsData=null;
+async function refreshStats(){
+ const token=++statsToken,domain=track.domain;if(statsDomain!==domain){statsDomain=domain;statsData=null;}renderStats(statsData);
+ const data=await S.domain(domain);if(token===statsToken&&track.domain===domain){statsData=data;renderStats(data);}
 }
-function resetDomainData(){
- domainDataToken++;
- try{renderDomainData(D?.peek(track.domain)||null);}catch{renderDomainData(null);}
- try{renderAgeData(R?.peek(track.domain)||null);}catch{renderAgeData(null);}
+function renderScore(){
+ if(!game)return;const s=game.stats();$('accuracy').textContent=s.accuracy+'%';$('score').textContent=s.score;$('combo').textContent=s.combo+'×';$('best').textContent=game.finished?'0s':Math.max(0,Math.ceil(60-(A.now()-roundStarted)))+'s';
 }
-async function lookupDomainData(){
- if(!D||!track)return null;
- const domain=track.domain,token=domainDataToken;
- try{
-  const cached=D.peek(domain);if(cached){renderDomainData(cached);return cached;}
-  renderDomainData({status:'loading'});const data=await D.lookup(domain);
-  if(token===domainDataToken&&track.domain===domain){renderDomainData(data);return data;}
- }catch{if(token===domainDataToken&&track.domain===domain)renderDomainData({status:'unavailable'});}
- return null;
-}
-async function lookupAgeData(){
- if(!R||!track)return null;
- const domain=track.domain,token=domainDataToken;
- try{
-  const cached=R.peek(domain);if(cached){renderAgeData(cached);return cached;}
-  renderAgeData({status:'loading'});const data=await R.lookup(domain);
-  if(token===domainDataToken&&track.domain===domain){renderAgeData(data);return data;}
- }catch{if(token===domainDataToken&&track.domain===domain)renderAgeData({status:'unavailable'});}
- return null;
-}
-function scoreKey(){return 'ahilinko:best:guided-v2:'+track.domain+(track.sound===G.NAME_SOUND?'':':'+track.sound);}
-function bestScore(){try{return Number(localStorage.getItem(scoreKey())||0)||0;}catch{return 0;}}
-function saveBest(score){try{localStorage.setItem(scoreKey(),String(Math.max(score,bestScore())));}catch{}}
 function message(text){$('feedback').textContent=text;clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>$('feedback').textContent='',4000);}
 function setStatus(text){$('stageStatus').textContent=text;}
 function flash(kind){const stick=document.querySelector('.stick-'+(kind==='snare'?'left':'right'));if(stick){stick.classList.remove('strike');void stick.offsetWidth;stick.classList.add('strike');}const el=document.querySelector('.drum[data-instrument="'+kind+'"]');if(!el)return;el.classList.add('active');clearTimeout(flashTimers[kind]);flashTimers[kind]=setTimeout(()=>el.classList.remove('active'),130);}
@@ -169,49 +134,28 @@ function renderGuided(prefix='Waiting'){
  const pending=game.pending();
  for(const kind of pending){const row=G.instruments.indexOf(kind);cells[row]?.[group.step]?.classList.add('awaiting');document.querySelector('.drum[data-instrument="'+kind+'"]')?.classList.add('expected');}
  setStatus(prefix+': '+pending.map(kind=>keyLabels[kind]).join(' + ')+' · Bar '+(group.bar+1)+'/'+track.bars+' · '+(game.position+1)+'/'+game.groups.length);
- $('barLabel').textContent='BAR '+(group.bar+1)+' / '+track.bars+' · YOUR PACE';
+ $('barLabel').textContent='BAR '+(group.bar+1)+' / '+track.bars+' · 60S CHALLENGE';
 }
-function renderScore(){if(!game)return;const s=game.stats();$('accuracy').textContent=s.accuracy+'%';$('score').textContent=s.score;$('combo').textContent=s.combo+'×';$('best').textContent=bestScore()||'—';}
 function stop(text='Ready to play'){
  playToken++;pendingMode=null;pausedStep=null;A.cancelAuto();clearInterval(timer);cancelAnimationFrame(raf);timer=null;raf=null;mode='idle';visualStep(-1);syncBarControls();$('barLabel').textContent=track?'BAR '+(displayBar+1)+' / '+track.bars+' · 4/4':'4 BARS · 4/4';syncTransport();setStatus(text);
 }
-function candidateSound(){return G.dnaSound(latestData,latestAge);}
-function renderSoundAction(){
- $('useGraphBeat').hidden=!track||rankLoading||ageLoading||(!latestData&&!latestAge)||candidateSound()===track.sound;
-}
-function renderMetricEffects(){
- const p=track?.profile,active=soundLocked&&p;
- const rankLabel=active&&!p.noRank?p.label:!soundLocked&&latestData?G.soundProfile(G.soundFromData(latestData))?.label:null;
- const hits=track?.pattern.reduce((total,bar)=>total+Object.values(bar).reduce((n,notes)=>n+notes.length,0),0);
- $('rankEffect').textContent=rankLabel?rankLabel+' rhythm · '+(soundLocked?hits+' hits / 4 bars':rankLabel==='Unranked'?'fewest hits':'density + fills'):soundLocked?'No rank applied · name-based rhythm':'Controls density and fills';
- const kitId=soundLocked?(p?.kit||'n'):latestAge?G.ageBand(latestAge):null,kit=kitId?G.KIT_NAMES[kitId]:null;
- const character={n:'original tone',v:'lower, darker tone',c:'deeper, warmer kick',i:'tight, softer highs',m:'higher, brighter tone'};
- $('ageEffect').textContent=kit?kit+' kit · '+character[kitId]:'Changes drum tuning and timbre';
- const trend=G.rankTrend(latestData),delta=soundLocked?(p?.appliedTrend||0):trend?trend.band==='g'?6:trend.band==='d'?-6:0:null;
- $('growthEffect').textContent=delta===null?'Changes tempo by up to 6 BPM':delta>0?'Growing · +'+delta+' BPM':delta<0?'Declining · '+delta+' BPM':'No tempo adjustment (0 BPM)';
-}
 function renderSound(){
- const p=track.profile;
- $('beatProfile').textContent=p?(p.dna?'DNA BEAT':p.legacy?'LEGACY BEAT':'PAGERANK BEAT')+' · '+p.label.toUpperCase():'NAME BEAT';
- $('beatProfile').title=p?.dna?'Domain DNA: rank changes rhythmic density, age changes timbre, and growth adjusts tempo.':p?'Original rhythm profile.':'Generated from the domain name.';
- $('beatProfile').classList.toggle('graph-beat',Boolean(p));
- $('soundDetail').textContent=(sharedSound?'Shared beat · ':p?.dna?'DNA beat · ':p?'Rank beat · ':'')+(p?.kitName||'Acoustic')+' kit'+(p?.appliedTrend?' · '+(p.appliedTrend>0?'+':'')+p.appliedTrend+' BPM':'')+(soundLocked?'':' · data loads on Play');
- A.setKit?.(p?.kit||'n');$('kit').dataset.era=p?.kit||'n';
- renderMetricEffects();renderSoundAction();$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const small=document.createElement('small');small.textContent='BPM';$('bpmLabel').append(small);
+ A.setKit?.('n');$('kit').dataset.era='n';
+ $('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const small=document.createElement('small');small.textContent='BPM';$('bpmLabel').append(small);
 }
-function applySound(sound){
- if(track.sound!==sound){track=G.generate(track.domain,sound);game=null;$('scoreboard').hidden=true;$('result').hidden=true;renderPattern(0);}
- renderSound();
-}
-function setTrack(value,updateUrl=true,sound=null){
- let generated;try{generated=G.generate(value,sound||G.NAME_SOUND);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return false;}
- stop();game=null;track=generated;soundLocked=G.validSound(sound);sharedSound=soundLocked;$('insightDomain').textContent=track.domain;renderDiscover();resetDomainData();$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);renderSound();$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
- if(updateUrl){const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.delete('score');url.searchParams.delete('acc');url.searchParams.delete('mode');url.searchParams.delete('sound');try{history.replaceState(null,'',url);}catch{}}
+function setTrack(value,updateUrl=true){
+ let generated;try{generated=G.generate(value);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return false;}
+ stop();game=null;roundSession=null;completedRound=null;track=generated;$('insightDomain').textContent=track.domain;renderDiscover();void refreshStats();$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);renderSound();$('scoreboard').hidden=true;$('result').hidden=true;$('recordForm').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
+ if(updateUrl){const url=new URL(document.baseURI||location.href);url.search='';url.searchParams.set('domain',track.domain);try{history.replaceState(null,'',url);}catch{}}
  return true;
 }
 function finishGame(){
- const s=game.finish();saveBest(s.score);stop('Challenge complete');renderScore();$('result').hidden=false;$('result').textContent='Challenge complete · '+s.hitCount+'/'+game.targets.length+' hits · '+s.extra+' wrong · best combo '+s.maxCombo+'×. Try again or share this beat.';
+ if(mode!=='game'||!game||game.finished)return;
+ const s=game.finish();S.saveBest(track.domain,s.score);completedRound={session:roundSession,events:game.events.slice(),domain:track.domain,score:s.score};stop('Challenge complete');renderScore();void refreshStats();
+ $('result').hidden=false;$('result').textContent='60-second challenge complete · '+s.score+' points · '+s.hitCount+' correct · '+s.extra+' wrong.';
+ $('recordForm').hidden=!S.enabled;$('publishButton').disabled=false;
 }
+function tickRound(){if(mode!=='game'||!game)return;if(A.now()-roundStarted>=60)finishGame();else renderScore();}
 function schedule(){
  if(mode!=='listen')return;
  const now=A.now(),length=track.bars*16;
@@ -247,36 +191,30 @@ async function start(kind){
   const resume=kind==='listen'?(mode==='listen'?Math.max(firstStep,G.currentStep(track,(A.now()-startedAt)/stepDuration)+1):0):null;
   stop(kind==='listen'?'Paused':'Stopped');pausedStep=resume;syncTransport();return;
  }
- const resume=kind==='listen'&&soundLocked?(pausedStep??0):0;
+ const continuing=kind==='listen'&&pausedStep!==null,resume=continuing?pausedStep:0;
  stop();const token=++playToken;pendingMode=kind;syncTransport();rememberDomain(track.domain);
- // Unlock Web Audio immediately on the gesture; resolve graph data concurrently.
- const lookup=lookupDomainData(),ageLookup=lookupAgeData();
- if(!soundLocked)setStatus('Finding domain sound…');
- try{
-  const audio=readyAudio();
-  if(!soundLocked){
-   const [,data,age]=await Promise.all([audio,lookup,ageLookup]);
-   if(token!==playToken)return;
-   soundLocked=true;applySound(G.dnaSound(data,age));
-  }else await audio;
- }catch(e){if(token===playToken){stop('Audio error');message(e.message||'Audio could not start.');}return;}
+ try{await readyAudio();}catch(e){if(token===playToken){stop('Audio error');message(e.message||'Audio could not start.');}return;}
  if(token!==playToken)return;
+ const domain=track.domain;
+ if(!continuing){const session=S.play(domain,kind==='game'?'challenge':'listen');if(kind==='game')roundSession=session;void session.remote.then(()=>{if(track.domain===domain){void refreshStats();if(['trending','new'].includes(discoverMode))void selectDiscover(discoverMode);}});}
+ if(kind==='game'){completedRound=null;$('recordForm').hidden=true;}
  pendingMode=null;mode=kind;stepDuration=60/track.bpm/4;lastVisual=-99;firstStep=resume;nextStep=resume;startedAt=A.now()+.085-G.stepOffset(track,resume)*stepDuration;
  const bar=Math.floor((resume%(track.bars*16))/16);renderPattern(bar);$('barLabel').textContent='BAR '+(bar+1)+' / '+track.bars+' · 4/4';syncTransport();
  $('result').hidden=true;
- if(kind==='game'){game=new Game.GuidedChallenge(track.pattern);$('scoreboard').hidden=false;renderScore();renderGuided();return;}
+ if(kind==='game'){game=new Game.MinuteChallenge(track.pattern);roundStarted=A.now();$('scoreboard').hidden=false;renderScore();renderGuided();timer=setInterval(tickRound,100);return;}
  $('scoreboard').hidden=true;setStatus('Listening · loop');
  schedule();timer=setInterval(schedule,25);raf=requestAnimationFrame(frame);
 }
 async function strike(kind){
+ const activeGame=mode==='game'?game:null,hitAt=A.now();
  if(mode==='listen'||pendingMode==='listen'||pausedStep!==null)stop('Free play');
  try{await readyAudio();}catch(e){message(e.message||'Audio could not start.');return;}
  A.hit(kind);flash(kind);
- if(mode==='game'&&game){const hit=game.hit(kind);renderScore();if(game.finished){finishGame();}else{renderGuided(hit.correct?'Waiting':'Try again');}}
+ if(mode==='game'&&game&&game===activeGame){if(A.now()-roundStarted>=60){finishGame();return;}const hit=game.hit(kind,Math.max(0,Math.floor((hitAt-roundStarted)*1000)));renderScore();renderGuided(hit.correct?'Waiting':'Try again');}
  else if(mode==='idle')setStatus(names[kind]+' · free play');
 }
 async function share(){
- const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.delete('score');url.searchParams.delete('acc');url.searchParams.delete('mode');url.searchParams.set('sound',track.sound);if(game?.finished){const s=game.stats();url.searchParams.set('mode','guided-v2');url.searchParams.set('score',String(s.score));url.searchParams.set('acc',String(s.accuracy));}
+ const url=new URL(document.baseURI||location.href);url.search='';url.searchParams.set('domain',track.domain);if(completedRound?.domain===track.domain){url.searchParams.set('mode','minute-v1');url.searchParams.set('score',String(completedRound.score));}
  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url.href);message('Beat link copied. Challenge a friend!');return;}}
  catch{}
  const input=document.createElement('textarea');input.value=url.href;input.setAttribute('readonly','');input.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(input);input.select();let copied=false;try{copied=document.execCommand('copy');}catch{}input.remove();if(copied)message('Beat link copied. Challenge a friend!');else window.prompt('Copy your beat link:',url.href);
@@ -294,24 +232,29 @@ $('domain').addEventListener('keydown',e=>{
 $('domain').addEventListener('blur',()=>setTimeout(closeSuggestions,100));
 document.querySelectorAll('[data-favicon]').forEach(img=>favicon(img,img.dataset.favicon));
 document.querySelectorAll('[data-bar]').forEach(btn=>btn.addEventListener('click',()=>{if(mode!=='idle')return;renderPattern(Number(btn.dataset.bar));$('barLabel').textContent='BAR '+(displayBar+1)+' / '+track.bars+' · 4/4';}));
-$('discoverRecommended').addEventListener('click',()=>{discoverMode='recommended';renderDiscover();});
-$('discoverRecent').addEventListener('click',()=>{discoverMode='recent';renderDiscover();});
-$('randomDomain').addEventListener('click',()=>{const options=recommended.filter(d=>d!==track?.domain);playDomain(options[Math.floor(Math.random()*options.length)]);});
-$('checkDomainData')?.addEventListener('click',()=>{void lookupDomainData();void lookupAgeData();});
-$('useGraphBeat').addEventListener('click',()=>{
- const sound=candidateSound();if((!latestData&&!latestAge)||sound===track.sound||rankLoading||ageLoading)return;
- stop('DNA beat ready');soundLocked=true;sharedSound=false;applySound(sound);$('incomingChallenge').hidden=true;
- const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.set('sound',sound);for(const key of ['mode','score','acc'])url.searchParams.delete(key);
- try{history.replaceState(null,'',url);}catch{}
+$('discoverRecommended').addEventListener('click',()=>selectDiscover('recommended'));
+$('discoverRecent').addEventListener('click',()=>selectDiscover('recent'));
+$('discoverTrending').addEventListener('click',()=>selectDiscover('trending'));
+$('discoverNew').addEventListener('click',()=>selectDiscover('new'));
+$('randomDomain').addEventListener('click',()=>{const options=(globalDiscover.length?globalDiscover:recommended).filter(d=>d!==track?.domain);if(options.length)playDomain(options[Math.floor(Math.random()*options.length)]);});
+const countries='AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW'.split(' ');
+const displayNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null;
+for(const code of countries.sort((a,b)=>(displayNames?.of(a)||a).localeCompare(displayNames?.of(b)||b))){const option=document.createElement('option');option.value=code;option.textContent=displayNames?.of(code)||code;$('recordCountry').append(option);}
+$('publishScore').addEventListener('submit',async e=>{
+ e.preventDefault();const round=completedRound;if(!round||round.domain!==track.domain)return;
+ $('publishButton').disabled=true;const result=await S.publish(round.session,round.events,$('recordCountry').value,$('recordCity').value.trim());
+ if(completedRound!==round)return;
+ if(result?.ok){$('recordForm').hidden=true;message('Score submitted.');void refreshStats();}
+ else{$('publishButton').disabled=false;message('Score not submitted. Your personal best is saved locally.');}
 });
 $('listen').addEventListener('click',()=>start('listen'));$('play').addEventListener('click',()=>start('game'));$('share').addEventListener('click',share);
 document.querySelectorAll('.drum').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();strike(el.dataset.instrument);});el.addEventListener('click',e=>{if(e.detail===0)strike(el.dataset.instrument);});});
-document.querySelectorAll('[data-domain]').forEach(el=>el.addEventListener('click',()=>{playDomain(el.dataset.domain);}));
+document.querySelectorAll('button[data-domain]').forEach(el=>el.addEventListener('click',()=>{playDomain(el.dataset.domain);}));
 document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||e.target?.isContentEditable)return;const kind=keys[e.code];if(kind){e.preventDefault();strike(kind);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode!=='idle'||pendingMode))stop('Paused · tab hidden');});
-const params=new URLSearchParams(location.search),preset=params.get('domain')||'ahilinko.com';
-const requestedSound=params.get('sound'),legacyChallenge=params.get('mode')==='guided-v2'&&!requestedSound;
-const pin=G.validSound(requestedSound)?requestedSound:legacyChallenge?G.NAME_SOUND:null;
-const validPreset=setTrack(preset,false,pin);if(!validPreset)setTrack('ahilinko.com',false);
-const sharedScore=params.get('score'),sharedAcc=params.get('acc');if(validPreset&&pin&&params.get('mode')==='guided-v2'&&sharedScore!==null&&/^\d{1,5}$/.test(sharedScore)&&sharedAcc!==null&&/^\d{1,3}$/.test(sharedAcc)&&Number(sharedAcc)<=100){$('incomingChallenge').hidden=false;$('incomingChallenge').textContent='Friend’s challenge · '+Number(sharedScore).toLocaleString('en-US')+' points · '+Number(sharedAcc)+'% accuracy (shared, unverified). Can you beat it?';}
+const params=new URLSearchParams(location.search),preset=params.get('domain')||document.body?.dataset?.domain||'ahilinko.com';
+const validPreset=setTrack(preset,false);if(!validPreset)setTrack('ahilinko.com',false);
+const sharedScore=params.get('score');
+if(validPreset&&params.get('mode')==='minute-v1'&&sharedScore!==null&&/^\d{1,4}$/.test(sharedScore)&&Number(sharedScore)<=1500){$('incomingChallenge').hidden=false;$('incomingChallenge').textContent='Friend’s 60-second score · '+Number(sharedScore)+' points (shared, unverified). Can you beat it?';}
+if(S.enabled)void selectDiscover(discoverMode);
 })();

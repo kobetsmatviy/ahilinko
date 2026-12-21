@@ -35,5 +35,24 @@ class GuidedChallenge{
  finish(){return this.stats();}
  stats(){return {accuracy:Math.round(100*this.hitCount/Math.max(1,this.hitCount+this.extra)),score:this.score,combo:this.combo,maxCombo:this.maxCombo,hitCount:this.hitCount,missed:0,extra:this.extra};}
 }
-root.AhilinkoGame={Challenge,GuidedChallenge,buildTargets};if(typeof module!=='undefined')module.exports=root.AhilinkoGame;
+// A ranked round waits for correct inputs but loops the fixed groove for 60 seconds.
+class MinuteChallenge{
+ constructor(pattern){this.pattern=pattern;this.loop=new GuidedChallenge(pattern);this.hitCount=0;this.extra=0;this.combo=0;this.maxCombo=0;this.finished=false;this.events=[];this.lastByKind={};this.duration=60000;}
+ get groups(){return this.loop.groups;}
+ get position(){return this.loop.position;}
+ current(){return this.finished?null:this.loop.current();}
+ pending(){return this.finished?[]:this.loop.pending();}
+ hit(kind,ms){
+  if(this.finished||!Number.isFinite(ms)||ms<0||ms>=this.duration){if(ms>=this.duration)this.finish();return {label:'Finished',correct:false};}
+  if(!['hat','kick','snare','crash'].includes(kind)||this.events.length>=1500||ms<(this.events.at(-1)?.ms??0)||ms-(this.lastByKind[kind]??-1000)<25)return {label:'Ignored',correct:false,ignored:true};
+  this.lastByKind[kind]=ms;this.events.push({kind,ms:Math.floor(ms)});
+  const hit=this.loop.hit(kind);
+  if(hit.correct){this.hitCount++;this.combo++;this.maxCombo=Math.max(this.maxCombo,this.combo);if(this.loop.finished)this.loop=new GuidedChallenge(this.pattern);}
+  else{this.extra++;this.combo=0;}
+  return hit;
+ }
+ finish(){this.finished=true;return this.stats();}
+ stats(){return {accuracy:Math.round(100*this.hitCount/Math.max(1,this.hitCount+this.extra)),score:Math.max(0,this.hitCount-this.extra),combo:this.combo,maxCombo:this.maxCombo,hitCount:this.hitCount,extra:this.extra};}
+}
+root.AhilinkoGame={Challenge,GuidedChallenge,MinuteChallenge,buildTargets};if(typeof module!=='undefined')module.exports=root.AhilinkoGame;
 })(typeof window!=='undefined'?window:globalThis);

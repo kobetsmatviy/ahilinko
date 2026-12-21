@@ -86,18 +86,27 @@ a:focus-visible{color:var(--lime);text-decoration:underline}
 .intro h1{font-size:clamp(36px,4.5vw,66px)}
 @media(max-width:560px){.intro h1{font-size:clamp(32px,8vw,44px)}}
 
-/* Domain DNA: each metric communicates its direct in-game effect. */
-.dna-metrics{display:grid;gap:8px}
-.dna-metric{padding:12px 10px;background:#222429;border:1px solid #35373c;border-radius:8px;min-width:0}
-.metric-title{display:flex;justify-content:space-between;align-items:center;gap:5px;color:var(--muted);font-size:11px;font-weight:650}
-.metric-title span{font-size:8px;letter-spacing:.6px;color:#aeb1a5}
-.metric-value{display:block;margin:6px 0;font-size:21px;font-weight:750;letter-spacing:-.5px;overflow-wrap:anywhere}
-.metric-value.growing{color:#a6df9b}.metric-value.declining{color:#ffa18b}
-.metric-effect{font-size:11px;line-height:1.4;font-weight:650;color:var(--lime)}
-.metric-note{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.4;overflow-wrap:anywhere}
 
-.kit[data-era="v"] .kick-head{background:radial-gradient(circle at 36% 20%,#5a4434,#261c17 52%,#16100e 80%)}
-.kit[data-era="c"] .kick-head{background:radial-gradient(circle at 36% 20%,#6b3030,#2b1719 53%,#130b0d 80%)}
-.kit[data-era="i"] .kick-head{background:radial-gradient(circle at 36% 20%,#45584b,#1e2c24 55%,#0f1812 80%)}
-.kit[data-era="m"] .kick-head{background:radial-gradient(circle at 36% 20%,#454b70,#21243a 53%,#10131f 80%)}
-@media(max-width:700px){.dna-metrics{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.metric-value{font-size:19px}}
+/* Player and domain statistics */
+.stat-block{border-top:1px solid var(--line);padding:15px 0 10px}
+.stat-label{font-size:11px;line-height:1.4;color:var(--muted);font-weight:650;margin-bottom:6px}
+.stat-big{color:var(--lime);font-size:29px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.8px;overflow-wrap:anywhere}
+.stat-unit{font-size:11px;color:var(--muted);margin-left:5px}
+.stat-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px 0 15px}
+.stat-counts strong{font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat-block h3{font-size:13px;margin:0 0 9px}
+.leaderboard{width:100%;border-collapse:collapse;font-size:11px;table-layout:auto}
+.leaderboard th{font-size:9px;color:var(--muted);font-weight:650;text-align:left}
+.leaderboard th:last-child,.leaderboard td:last-child{text-align:right}
+.leaderboard td{border-bottom:1px solid #ffffff0c;padding:8px 2px;overflow-wrap:anywhere}
+.leaderboard td:last-child{font-weight:700;font-variant-numeric:tabular-nums}
+.leaderboard td:first-child{color:var(--muted)}
+.leaderboard tr:first-child td:last-child{color:var(--lime)}
+.personal-record{margin-top:7px;padding:12px 10px;background:#e5fa730a;border:1px solid #e5fa7330;border-radius:8px}
+.record-form{padding:0 24px 12px;font-size:12px;color:var(--muted)}
+.record-form p{margin:0 0 7px}
+.record-form form{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.record-form label{display:grid;gap:4px;flex:1;min-width:90px}
+.record-form input,.record-form select{min-width:0;width:100%;padding:8px;background:#222429;border:1px solid var(--line);color:var(--text);border-radius:6px;font-size:12px}
+.record-form button{padding:8px 10px;font-size:12px}
+@media(max-width:560px){.record-form{padding-inline:12px}}

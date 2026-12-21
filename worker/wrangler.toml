@@ -1,0 +1,11 @@
+name = "ahilinko-stats"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://ahilinko.com,https://www.ahilinko.com,https://kobetsmatviy.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ahilinko-stats"
+database_id = "REPLACE_WITH_CREATED_D1_DATABASE_ID"
