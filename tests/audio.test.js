@@ -31,7 +31,9 @@ function run(withBundle=true){
  for(const k of ['kick','snare','hat','crash']){const h=A.humanize(k,0,'example.com');A.hit(k,2,h.velocity,h);}
  assert.equal(started.length,4);
  for(const s of started){assert.equal(s.t,2);assert.equal(s.buffer.numberOfChannels,2);assert.equal(s.buffer.sampleRate,44100);assert.ok(s.buffer.getChannelData(0).some(v=>v!==0));}
- A.hit("kick");const manual=started.at(-1).source;A.cancelAuto();assert.equal(stopped.length,4);assert.ok(!stopped.includes(manual));
+ A.setKit('v');A.hit('kick',2,1,{rate:1,variant:0});assert.equal(started.at(-1).source.playbackRate.value,.82);
+ A.setKit('m');A.hit('kick',2,1,{rate:1,variant:0});assert.equal(started.at(-1).source.playbackRate.value,1.18);
+ A.setKit('n');A.hit("kick");const manual=started.at(-1).source;A.cancelAuto();assert.equal(stopped.length,6);assert.ok(!stopped.includes(manual));
  const fallback=run(false);await fallback.A.ready();assert.equal(fallback.warnings.length,7);fallback.A.hit('kick');assert.equal(fallback.started.length,3);
  console.log('Audio tests passed: seven byte-identical recordings, decoded PCM buffers, four acoustic instruments, synthesis fallback; no fetch required.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

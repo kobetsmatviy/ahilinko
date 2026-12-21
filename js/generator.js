@@ -27,15 +27,37 @@ const styles=[
 const choose=(random,items)=>items[Math.floor(random()*items.length)];
 const clean=hits=>[...new Set(hits)].sort((a,b)=>a-b);
 const NAME_SOUND='name-v2',UNRANKED_SOUND='pr-v1-unranked';
-function validSound(value){return value===NAME_SOUND||typeof value==='string'&&/^(?:graph-v1-[0-3][0-3]|pr-v1-(?:[0-3]|unranked))$/.test(value);}
+function validSound(value){return value===NAME_SOUND||typeof value==='string'&&/^(?:graph-v1-[0-3][0-3]|pr-v1-(?:[0-3]|unranked)|dna-v1-[un0-3]-[nvcim]-[ngsd])$/.test(value);}
 function rankBand(rank){return rank<=100000?3:rank<=1000000?2:rank<=10000000?1:0;}
 function soundFromData(data){
  const p=data?.latest?.pageRank;
  if(data?.status==='not_found')return UNRANKED_SOUND;
  return data?.status==='ok'&&Number.isSafeInteger(p)&&p>0?'pr-v1-'+rankBand(p):NAME_SOUND;
 }
+const KIT_NAMES={n:'Acoustic',v:'Vintage',c:'Classic Rock',i:'Indie',m:'Modern'};
+function ageBand(age){
+ if(age?.status!=='ok')return 'n';
+ const year=new Date(age.registeredAt).getUTCFullYear();
+ return !Number.isFinite(year)?'n':year<2000?'v':year<2010?'c':year<2020?'i':'m';
+}
+function rankTrend(data){
+ if(data?.status!=='ok')return null;
+ const latest=data.latest,previous=(data.history||[]).filter(p=>p.period!==latest.period&&Number.isSafeInteger(p.pageRank)&&p.pageRank>0).at(-1);
+ if(!previous)return null;
+ const change=(previous.pageRank-latest.pageRank)/previous.pageRank*100;
+ return {change,previous:previous.period,latest:latest.period,band:change>=10?'g':change<=-10?'d':'s'};
+}
+function dnaSound(data,age){
+ const rank=soundFromData(data),power=rank===UNRANKED_SOUND?'u':rank===NAME_SOUND?'n':rank.at(-1);
+ const kit=ageBand(age),trend=rankTrend(data)?.band||'n';
+ return power==='n'&&kit==='n'?NAME_SOUND:'dna-v1-'+power+'-'+kit+'-'+trend;
+}
 function soundProfile(sound){
  if(!validSound(sound)||sound===NAME_SOUND)return null;
+ if(sound.startsWith('dna-v1-')){
+  const [rank,kit,trend]=sound.split('-').slice(2),ranked=/^[0-3]$/.test(rank),power=ranked?Number(rank):0;
+  return {dna:true,power,texture:power,label:rank==='u'?'Unranked':ranked?['Minimal','Steady','Driving','Heavy'][power]:'Name',unranked:rank==='u',noRank:rank==='n',kit,kitName:KIT_NAMES[kit],trend,trendOffset:trend==='g'?6:trend==='d'?-6:0};
+ }
  if(sound===UNRANKED_SOUND)return {power:0,texture:0,label:'Unranked',unranked:true};
  const legacy=sound.startsWith('graph-v1-'),power=Number(legacy?sound.at(-2):sound.at(-1)),texture=legacy?Number(sound.at(-1)):power;
  return {power,texture,label:['Minimal','Steady','Driving','Heavy'][power],legacy};
@@ -83,13 +105,15 @@ function generate(value,sound=NAME_SOUND){
   return Object.fromEntries(Object.entries({hat,snare,kick,crash}).map(([k,hits])=>[k,clean(hits)]));
  });
   if(!validSound(sound))sound=NAME_SOUND;
- const profile=soundProfile(sound),finalPattern=profile?applyGraph(pattern,profile,seed):pattern;
- const tempo=profile?Math.max(72,Math.min(190,bpm+(profile.power-1)*5)):bpm;
- return {domain,seed,bpm:tempo,style:style.name,pattern:finalPattern,bars:finalPattern.length,swing:style.swing||0,version:profile?(profile.legacy?3:4):2,sound,profile};
+ const profile=soundProfile(sound),finalPattern=profile&&!profile.noRank?applyGraph(pattern,profile,seed):pattern;
+ const rankTempo=profile&&!profile.noRank?Math.max(72,Math.min(190,bpm+(profile.power-1)*5)):bpm;
+ const tempo=Math.max(72,Math.min(190,rankTempo+(profile?.trendOffset||0)));
+ if(profile?.dna)profile.appliedTrend=tempo-rankTempo;
+ return {domain,seed,bpm:tempo,style:style.name,pattern:finalPattern,bars:finalPattern.length,swing:style.swing||0,version:profile?(profile.dna?5:profile.legacy?3:4):2,sound,profile};
 }
 // Delay the offbeat eighth notes in swung styles; bar boundaries remain exact.
 function stepOffset(track,step){return step+(step%4===2?(track.swing||0):0);}
 function currentStep(track,elapsedSteps){if(elapsedSteps<0)return -1;const step=Math.floor(elapsedSteps+1e-7);return stepOffset(track,step)>elapsedSteps+1e-7?step-1:step;}
-root.AhilinkoGenerator={normalize,hash,generate,instruments,stepOffset,currentStep,NAME_SOUND,UNRANKED_SOUND,validSound,soundFromData,soundProfile};
+root.AhilinkoGenerator={normalize,hash,generate,instruments,stepOffset,currentStep,NAME_SOUND,UNRANKED_SOUND,validSound,soundFromData,soundProfile,dnaSound,rankTrend,ageBand,KIT_NAMES};
 if(typeof module!=='undefined')module.exports=root.AhilinkoGenerator;
 })(typeof window!=='undefined'?window:globalThis);

@@ -70,3 +70,19 @@ for(const name of ['google.com','ahrefs.com','eproves.com','drummersurvival.com'
  }
 }
 console.log('Graph music tests passed: four PageRank tiers, sparse unranked domains, exact legacy profiles, monotonic rhythm density and error fallback.');
+
+const rankData={status:'ok',latest:{period:'2026_nov',pageRank:1432334},history:[{period:'2026_oct',pageRank:2027528},{period:'2026_nov',pageRank:1432334}]};
+const ageData={status:'ok',registeredAt:'2020-10-29T11:15:17Z'};
+assert.equal(G.dnaSound(rankData,ageData),'dna-v1-1-m-g');
+assert.equal(G.dnaSound({status:'not_found'},ageData),'dna-v1-u-m-n');
+assert.equal(G.dnaSound(null,null),G.NAME_SOUND);
+assert.equal(G.dnaSound(null,ageData),'dna-v1-n-m-n');
+assert.equal(G.rankTrend(rankData).change.toFixed(1),'29.4');
+assert.equal(G.rankTrend({status:'ok',latest:{period:'2026_nov',pageRank:150},history:[{period:'2026_oct',pageRank:100}]}).band,'d');
+for(const [y,kit] of [[1997,'v'],[2006,'c'],[2016,'i'],[2026,'m']])assert.equal(G.ageBand({status:'ok',registeredAt:y+'-01-01T00:00:00Z'}),kit);
+for(const kit of ['v','c','i','m','n']){
+ const song=G.generate('eproves.com','dna-v1-1-'+kit+'-g'),steady=G.generate('eproves.com','dna-v1-1-'+kit+'-s');
+ assert.deepEqual(song.pattern,steady.pattern);assert.equal(song.bpm-steady.bpm,song.profile.appliedTrend);assert.ok(song.profile.appliedTrend>0);assert.equal(song.profile.kit,kit);assert.deepEqual(song,G.generate('eproves.com',song.sound));
+}
+assert.equal(G.validSound('dna-v1-9-m-g'),false);assert.equal(G.validSound('dna-v1-1-z-g'),false);
+console.log('DNA tests passed: age era, actual rank growth, bounded BPM, independent rhythm and versioned shares.');

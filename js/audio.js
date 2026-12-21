@@ -4,6 +4,10 @@ let context,master,noise,volume=1,loading;
 const manifest={kick:['kick-01.wav'],snare:['snare-01.wav','snare-02.wav','snare-03.wav'],hat:['hihat-closed.wav'],crash:['crash-01.wav','crash-02.wav']};
 const levels={kick:.88,snare:.76,hat:.38,crash:.50};
 const bank={},counters={},autoSources=new Set();
+// Same licensed acoustic kit, with audible era-specific tuning and filtering.
+const kits={n:{rate:1,filter:null,scale:1},v:{rate:.82,filter:'lowpass',freq:3200,scale:.72},c:{rate:.92,filter:'lowshelf',freq:250,gain:5,scale:.88},i:{rate:1.06,filter:'highshelf',freq:3400,gain:-4,scale:1.05},m:{rate:1.18,filter:'highshelf',freq:3200,gain:5,scale:1.28}};
+let kit=kits.n;
+function setKit(name){kit=kits[name]||kits.n;return kit;}
 function ownSource(source,auto,...nodes){
  if(auto)autoSources.add(source);
  source.onended=()=>{autoSources.delete(source);source.disconnect();for(const node of nodes)node.disconnect();};
@@ -54,9 +58,12 @@ function sampleHit(kind,t,accent,variation){
  const samples=bank[kind];if(!samples?.length)return false;
  const index=variation?variation.variant:(counters[kind]=(counters[kind]??-1)+1);
  const item=samples[index%samples.length],source=context.createBufferSource(),gain=context.createGain();
- source.buffer=item.buffer;source.playbackRate.value=variation?variation.rate:.985+Math.random()*.03;
+ source.buffer=item.buffer;source.playbackRate.value=(variation?variation.rate:.985+Math.random()*.03)*kit.rate;
  gain.gain.value=item.gain*accent*(variation?1:.92+Math.random()*.08);
- source.connect(gain);gain.connect(master);ownSource(source,Boolean(variation),gain);source.start(t);
+ source.connect(gain);
+ if(kit.filter){const eq=context.createBiquadFilter();eq.type=kit.filter;eq.frequency.value=kit.freq;if(kit.gain!==undefined)eq.gain.value=kit.gain;gain.connect(eq);eq.connect(master);ownSource(source,Boolean(variation),gain,eq);}
+ else{gain.connect(master);ownSource(source,Boolean(variation),gain);}
+ source.start(t);
  return true;
 }
 async function ready(){
@@ -72,10 +79,10 @@ async function ready(){
 }
 function setVolume(value){volume=Math.max(0,Math.min(1,value));if(master)master.gain.setTargetAtTime(volume*.58,context.currentTime,.025);}
 function tone(t,type,freq,end,duration,level,auto){
- const osc=context.createOscillator(),gain=context.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(20,end),t+duration*.75);gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain);gain.connect(master);ownSource(osc,auto,gain);osc.start(t);osc.stop(t+duration+.005);
+ const osc=context.createOscillator(),gain=context.createGain();osc.type=type;osc.frequency.setValueAtTime(freq*kit.rate,t);osc.frequency.exponentialRampToValueAtTime(Math.max(20,end*kit.rate),t+duration*.75);gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain);gain.connect(master);ownSource(osc,auto,gain);osc.start(t);osc.stop(t+duration+.005);
 }
 function noiseHit(t,filterType,freq,q,duration,level,auto){
- const s=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();s.buffer=noise;filter.type=filterType;filter.frequency.value=freq;filter.Q.value=q;gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(filter);filter.connect(gain);gain.connect(master);ownSource(s,auto,filter,gain);s.start(t,Math.random()*.3);s.stop(t+duration+.005);
+ const s=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();s.buffer=noise;filter.type=filterType;filter.frequency.value=Math.min(18000,freq*kit.scale);filter.Q.value=q;gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(filter);filter.connect(gain);gain.connect(master);ownSource(s,auto,filter,gain);s.start(t,Math.random()*.3);s.stop(t+duration+.005);
 }
 function hit(kind,t,accent=1,variation){
  if(!context)return; t=Math.max(t??context.currentTime,context.currentTime);
@@ -86,5 +93,5 @@ function hit(kind,t,accent=1,variation){
  else if(kind==='crash'){noiseHit(t,'highpass',5000,.65,.72,.25*accent,Boolean(variation));noiseHit(t,'bandpass',9200,.8,.56,.15*accent,Boolean(variation));}
  else if(kind==='click'){tone(t,'sine',accent>1?1100:800,accent>1?950:700,.045,.19,Boolean(variation));}
 }
-root.AhilinkoAudio={ready,hit,setVolume,cancelAuto,humanize,sampleStatus:()=>Object.fromEntries(Object.keys(manifest).map(k=>[k,bank[k]?.length??0])),now:()=>context?.currentTime??0,context:()=>context};
+root.AhilinkoAudio={ready,hit,setVolume,setKit,cancelAuto,humanize,sampleStatus:()=>Object.fromEntries(Object.keys(manifest).map(k=>[k,bank[k]?.length??0])),now:()=>context?.currentTime??0,context:()=>context};
 })(window);

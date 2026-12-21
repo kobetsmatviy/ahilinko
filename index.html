@@ -9,13 +9,15 @@
 <meta property="og:description" content="What does your website sound like? Play a free online drum game with beats shaped by domain names and PageRank.">
 <title>Online Drum Game – Play Drums Online | Ahilinko</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=9">
-<script defer src="js/generator.js?v=6"></script>
+<link rel="stylesheet" href="css/style.css?v=10">
+<script defer src="js/generator.js?v=7"></script>
 <script defer src="js/samples.js?v=3"></script>
-<script defer src="js/audio.js?v=5"></script>
+<script defer src="js/audio.js?v=6"></script>
 <script defer src="js/game.js?v=4"></script>
 <script defer src="js/domain-data.js?v=2"></script>
-<script defer src="js/app.js?v=9"></script>
+<script defer src="js/rdap-bootstrap.js?v=1"></script>
+<script defer src="js/domain-age.js?v=1"></script>
+<script defer src="js/app.js?v=10"></script>
 </head>
 <body>
 <header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition" id="audioKit" role="status" title="Audio engine">AUDIO · READY</span></div></header>
@@ -54,17 +56,18 @@
 <div class="share-feedback" id="feedback" role="status"></div>
 </section>
 <aside class="side-panel analytics" aria-labelledby="analyticsHeading">
-<div class="panel-head"><h2 id="analyticsHeading">Domain PageRank</h2></div>
+<div class="panel-head"><h2 id="analyticsHeading">Domain DNA</h2></div>
 <div class="insight-domain" id="insightDomain">ahilinko.com</div>
-<div class="rank-stats" id="rankStats" hidden>
-<dl><div><dt title="Position in Common Crawl’s link graph">PageRank</dt><dd id="pageRank">—</dd></div></dl>
-<p class="panel-note">Lower rank means a higher position in the index, not a link count.</p>
+<div class="dna-metrics">
+<div class="dna-metric" id="rankStats"><div class="metric-title">PageRank <span>RHYTHM</span></div><strong class="metric-value" id="pageRank">—</strong><div class="metric-effect" id="rankEffect">Controls rhythm density and fills</div><div class="metric-note" id="rankNote">Lower rank = higher position in the index.</div></div>
+<div class="dna-metric"><div class="metric-title">Domain age <span>KIT</span></div><strong class="metric-value" id="domainAge">—</strong><div class="metric-effect" id="ageEffect">Changes drum tuning and timbre</div><div class="metric-note" id="ageNote">Registration date via RDAP.</div></div>
+<div class="dna-metric"><div class="metric-title">PageRank growth <span>TEMPO</span></div><strong class="metric-value" id="rankGrowth">—</strong><div class="metric-effect" id="growthEffect">Changes tempo by up to 6 BPM</div><div class="metric-note" id="growthNote">Compares the two latest observed releases.</div></div>
 </div>
-<div class="insight-state"><div id="domainDataStatus" role="status">Check a domain’s PageRank.</div><div id="domainDataDetail" class="domain-data-detail">Lookup sends the domain name to the external rank service.</div></div>
-<p id="soundDetail" class="sound-detail">Domain-name rhythm · PageRank profile loads on Play.</p>
-<button id="checkDomainData" type="button" class="secondary domain-data-check">Check data</button><button id="useGraphBeat" type="button" class="primary graph-action" hidden>Use latest PageRank beat</button>
+<div class="insight-state"><div id="domainDataStatus" role="status">Check a domain’s data.</div><div id="domainDataDetail" class="domain-data-detail">Lookup sends the domain name to public rank and registration services.</div></div>
+<p id="soundDetail" class="sound-detail">Domain-name rhythm · DNA profile loads on Play.</p>
+<button id="checkDomainData" type="button" class="secondary domain-data-check">Check data</button><button id="useGraphBeat" type="button" class="primary graph-action" hidden>Use latest DNA beat</button>
 <div class="rank-history" id="rankHistory" hidden><h3>PageRank history</h3><ol id="rankHistoryList"></ol></div>
-<a class="panel-source" href="https://webgraph.metehan.ai/" target="_blank" rel="noopener noreferrer">Source: Common Crawl web graph ↗</a>
+<a class="panel-source" href="https://webgraph.metehan.ai/" target="_blank" rel="noopener noreferrer">Source: Common Crawl web graph ↗</a><a class="panel-source" href="https://www.iana.org/assignments/rdap-dns/rdap-dns.xhtml" target="_blank" rel="noopener noreferrer">Source: RDAP registration data ↗</a>
 </aside>
 <aside class="side-panel discover" aria-labelledby="discoverHeading">
 <div class="panel-head"><h2 id="discoverHeading">Discover domain beats</h2><button type="button" class="shuffle" id="randomDomain" title="Play a random recommended domain">Shuffle ↗</button></div>

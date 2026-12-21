@@ -2,12 +2,12 @@
 'use strict';
 const G=window.AhilinkoGenerator,A=window.AhilinkoAudio,Game=window.AhilinkoGame;
 const $=id=>document.getElementById(id);
-const D=window.AhilinkoDomainData?.createClient();let domainDataToken=0;
+const D=window.AhilinkoDomainData?.createClient(),R=window.AhilinkoDomainAge?.createClient();let domainDataToken=0;
 const keys={Space:'kick',KeyA:'snare',KeyW:'hat',KeyD:'crash'};
 const names={hat:'HAT',snare:'SNARE',kick:'KICK',crash:'CRASH'};
 const keyLabels={hat:'W',snare:'A',kick:'SPACE',crash:'D'};
 const colors={hat:'var(--hat)',snare:'var(--snare)',kick:'var(--kick)',crash:'var(--crash)'};
-let soundLocked=false,sharedSound=false,latestData=null;
+let soundLocked=false,sharedSound=false,latestData=null,latestAge=null,ageLoading=false,rankLoading=false;
 let track,mode='idle',pendingMode=null,pausedStep=null,firstStep=0,timer=null,raf=null,game=null,startedAt=0,stepDuration=0,nextStep=0,lastVisual=-99,playToken=0,feedbackTimer;const flashTimers={};let cells=[],displayBar=0;
 const examples=["drummersurvival.com","alexakhilova.com","seobaza.com.ua","eproves.com","corydo.com","motsac.com","whatsuits.me","google.com","ahrefs.com"];
 const recommended=["github.com","youtube.com","wikipedia.org","reddit.com","spotify.com","semrush.com","stackoverflow.com","cloudflare.com"];
@@ -83,39 +83,64 @@ function syncTransport(){
 }
 const rankFormat=n=>Number(n).toLocaleString('en-US');
 function formatPeriod(period){const [year,month]=period.split('_');return month.charAt(0).toUpperCase()+month.slice(1)+' '+year;}
+function setCheckState(){$('checkDomainData').disabled=rankLoading||ageLoading;}
 function renderDomainData(data){
- const status=$('domainDataStatus'),detail=$('domainDataDetail'),button=$('checkDomainData');
- if(!status||!detail||!button)return;
- latestData=['ok','not_found'].includes(data?.status)?data:null;renderSoundAction();
- button.disabled=false;$('rankStats').hidden=true;$('rankHistory').hidden=true;$('rankHistoryList').replaceChildren();
- if(!data){status.textContent='Check a domain’s PageRank.';detail.textContent='Lookup sends the domain name to the external rank service.';return;}
- if(data.status==='loading'){status.textContent='Checking PageRank…';detail.textContent=soundLocked?'Your current beat stays unchanged.':'Generating a beat from PageRank.';button.disabled=true;return;}
- if(data.status==='ok'){
-  status.textContent='PageRank found';
-  $('rankStats').hidden=false;$('pageRank').textContent='#'+rankFormat(data.latest.pageRank);
+ latestData=['ok','not_found'].includes(data?.status)?data:null;
+ rankLoading=data?.status==='loading';setCheckState();
+ const status=$('domainDataStatus'),detail=$('domainDataDetail');
+ $('rankHistory').hidden=true;$('rankHistoryList').replaceChildren();
+ $('rankStats').hidden=false;$('pageRank').textContent=rankLoading?'Checking…':data?.status==='ok'?'#'+rankFormat(data.latest.pageRank):data?.status==='not_found'?'Unranked':data?'Unavailable':'—';
+ $('rankNote').textContent='Lower rank = higher position in the index.';
+ status.textContent=!data?'Check domain data':rankLoading?'Checking PageRank…':data.status==='ok'?'PageRank found':data.status==='not_found'?'Not in the PageRank index':'Rank service unavailable';
+ detail.textContent=!data?'Uses public rank and registration services.':rankLoading?'Your current beat stays unchanged.':data.status==='not_found'?'Unranked is a game rule, not proof of zero backlinks.':data.status==='ok'?(data.matchedDomain!==data.domain?'Data for '+data.matchedDomain+' · ':'')+'As of '+formatPeriod(data.latest.period)+(data.stale?' · expired cache':data.cache?' · cached':''):'A name-based rhythm is available.';
+ if(data?.status==='ok'){
   const points=[...(data.history||[])].filter(p=>p.period!==data.latest.period);points.push(data.latest);
   const recent=points.slice(-5).reverse();$('rankHistory').hidden=recent.length<2;
   for(const p of recent){const li=document.createElement('li'),period=document.createElement('span'),rank=document.createElement('strong');period.textContent=formatPeriod(p.period);rank.textContent='#'+rankFormat(p.pageRank);li.append(period,rank);$('rankHistoryList').append(li);}
-  detail.textContent=(data.matchedDomain!==data.domain?'Data for '+data.matchedDomain+' · ':'')+'As of '+formatPeriod(data.latest.period)+(data.latest.period!==data.indexPeriod?' (index '+formatPeriod(data.indexPeriod)+')':'')+' · '+data.history.length+' releases'+(data.stale?' · expired cache':data.cache?' · cached':'');
-  return;
  }
- if(data.status==='not_found'){$('rankStats').hidden=false;$('pageRank').textContent='Unranked';}
- status.textContent=data.status==='not_found'?'Not in the PageRank index':data.reason==='non_public'?'No public-domain lookup':'Rank service unavailable';
- detail.textContent=data.status==='not_found'?'Unranked domains get the weakest beat in the game. This does not prove zero backlinks.':data.reason==='non_public'?'Local or reserved domains are not sent to the rank service.':'The domain still has a beat. Try again later.';
+ const trend=G.rankTrend(latestData),growth=$('rankGrowth');
+ growth.classList.toggle('growing',trend?.change>0);growth.classList.toggle('declining',trend?.change<0);
+ growth.textContent=trend?(trend.change>0?'+':'')+trend.change.toFixed(1)+'%':'—';
+ $('growthNote').textContent=trend?formatPeriod(trend.previous)+' → '+formatPeriod(trend.latest):'Two observed ranks are needed.';
+ renderMetricEffects();renderSoundAction();
+}
+function renderAgeData(data){
+ latestAge=data?.status==='ok'?data:null;ageLoading=data?.status==='loading';setCheckState();
+ if(latestAge){
+  const date=new Date(latestAge.registeredAt),now=new Date();
+  let months=(now.getUTCFullYear()-date.getUTCFullYear())*12+now.getUTCMonth()-date.getUTCMonth()-(now.getUTCDate()<date.getUTCDate()?1:0);
+  months=Math.max(0,months);const years=Math.floor(months/12);
+  $('domainAge').textContent=years?years+' '+(years===1?'year':'years'):months?months+' '+(months===1?'month':'months'):'< 1 month';
+  $('ageNote').textContent='Registered '+date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})+(data.matchedDomain!==data.domain?' · '+data.matchedDomain:'')+(data.cache?' · cached':'');
+ }else{
+  $('domainAge').textContent=ageLoading?'Checking…':data?'Unavailable':'—';
+  $('ageNote').textContent=data?.reason==='unsupported'?'No supported RDAP registry for this TLD.':data?.reason==='non_public'?'No public registration lookup.':'Registration date via RDAP.';
+ }
+ renderMetricEffects();renderSoundAction();
 }
 function resetDomainData(){
- domainDataToken++;if(!D||!track){renderDomainData(null);return;}
- try{renderDomainData(D.peek(track.domain));}catch{renderDomainData(null);}
+ domainDataToken++;
+ try{renderDomainData(D?.peek(track.domain)||null);}catch{renderDomainData(null);}
+ try{renderAgeData(R?.peek(track.domain)||null);}catch{renderAgeData(null);}
 }
 async function lookupDomainData(){
  if(!D||!track)return null;
  const domain=track.domain,token=domainDataToken;
  try{
   const cached=D.peek(domain);if(cached){renderDomainData(cached);return cached;}
-  renderDomainData({status:'loading'});
-  const data=await D.lookup(domain);
+  renderDomainData({status:'loading'});const data=await D.lookup(domain);
   if(token===domainDataToken&&track.domain===domain){renderDomainData(data);return data;}
  }catch{if(token===domainDataToken&&track.domain===domain)renderDomainData({status:'unavailable'});}
+ return null;
+}
+async function lookupAgeData(){
+ if(!R||!track)return null;
+ const domain=track.domain,token=domainDataToken;
+ try{
+  const cached=R.peek(domain);if(cached){renderAgeData(cached);return cached;}
+  renderAgeData({status:'loading'});const data=await R.lookup(domain);
+  if(token===domainDataToken&&track.domain===domain){renderAgeData(data);return data;}
+ }catch{if(token===domainDataToken&&track.domain===domain)renderAgeData({status:'unavailable'});}
  return null;
 }
 function scoreKey(){return 'ahilinko:best:guided-v2:'+track.domain+(track.sound===G.NAME_SOUND?'':':'+track.sound);}
@@ -150,17 +175,29 @@ function renderScore(){if(!game)return;const s=game.stats();$('accuracy').textCo
 function stop(text='Ready to play'){
  playToken++;pendingMode=null;pausedStep=null;A.cancelAuto();clearInterval(timer);cancelAnimationFrame(raf);timer=null;raf=null;mode='idle';visualStep(-1);syncBarControls();$('barLabel').textContent=track?'BAR '+(displayBar+1)+' / '+track.bars+' · 4/4':'4 BARS · 4/4';syncTransport();setStatus(text);
 }
+function candidateSound(){return G.dnaSound(latestData,latestAge);}
 function renderSoundAction(){
- const next=G.soundFromData(latestData);
- $('useGraphBeat').hidden=!track||next===G.NAME_SOUND||next===track.sound;
+ $('useGraphBeat').hidden=!track||rankLoading||ageLoading||(!latestData&&!latestAge)||candidateSound()===track.sound;
+}
+function renderMetricEffects(){
+ const p=track?.profile,active=soundLocked&&p;
+ const rankLabel=active&&!p.noRank?p.label:!soundLocked&&latestData?G.soundProfile(G.soundFromData(latestData))?.label:null;
+ const hits=track?.pattern.reduce((total,bar)=>total+Object.values(bar).reduce((n,notes)=>n+notes.length,0),0);
+ $('rankEffect').textContent=rankLabel?rankLabel+' rhythm · '+(soundLocked?hits+' hits / 4 bars':rankLabel==='Unranked'?'fewest hits':'density + fills'):soundLocked?'No rank applied · name-based rhythm':'Controls density and fills';
+ const kitId=soundLocked?(p?.kit||'n'):latestAge?G.ageBand(latestAge):null,kit=kitId?G.KIT_NAMES[kitId]:null;
+ const character={n:'original tone',v:'lower, darker tone',c:'deeper, warmer kick',i:'tight, softer highs',m:'higher, brighter tone'};
+ $('ageEffect').textContent=kit?kit+' kit · '+character[kitId]:'Changes drum tuning and timbre';
+ const trend=G.rankTrend(latestData),delta=soundLocked?(p?.appliedTrend||0):trend?trend.band==='g'?6:trend.band==='d'?-6:0:null;
+ $('growthEffect').textContent=delta===null?'Changes tempo by up to 6 BPM':delta>0?'Growing · +'+delta+' BPM':delta<0?'Declining · '+delta+' BPM':'No tempo adjustment (0 BPM)';
 }
 function renderSound(){
  const p=track.profile;
- $('beatProfile').textContent=p?(p.legacy?'LEGACY BEAT':'PAGERANK BEAT')+' · '+p.label.toUpperCase():'NAME BEAT';
- $('beatProfile').title=p?(p.legacy?'Original shared sound profile.':p.unranked?'Not in the PageRank index; minimal game beat.':'PageRank shapes rhythm density, fills and tempo.')+' '+(sharedSound?'Shared sound profile, not a live rank claim.':''):'Generated from the domain name. No graph data used in this beat.';
+ $('beatProfile').textContent=p?(p.dna?'DNA BEAT':p.legacy?'LEGACY BEAT':'PAGERANK BEAT')+' · '+p.label.toUpperCase():'NAME BEAT';
+ $('beatProfile').title=p?.dna?'Domain DNA: rank changes rhythmic density, age changes timbre, and growth adjusts tempo.':p?'Original rhythm profile.':'Generated from the domain name.';
  $('beatProfile').classList.toggle('graph-beat',Boolean(p));
- $('soundDetail').textContent=p?(sharedSound?'Shared profile · ':'PageRank profile · ')+p.label+' rhythm.':'Domain-name rhythm'+(soundLocked?' · PageRank unavailable or not applied.':' · PageRank profile loads on Play.');
- renderSoundAction();$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const small=document.createElement('small');small.textContent='BPM';$('bpmLabel').append(small);
+ $('soundDetail').textContent=(sharedSound?'Shared beat · ':p?.dna?'DNA beat · ':p?'Rank beat · ':'')+(p?.kitName||'Acoustic')+' kit'+(p?.appliedTrend?' · '+(p.appliedTrend>0?'+':'')+p.appliedTrend+' BPM':'')+(soundLocked?'':' · data loads on Play');
+ A.setKit?.(p?.kit||'n');$('kit').dataset.era=p?.kit||'n';
+ renderMetricEffects();renderSoundAction();$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const small=document.createElement('small');small.textContent='BPM';$('bpmLabel').append(small);
 }
 function applySound(sound){
  if(track.sound!==sound){track=G.generate(track.domain,sound);game=null;$('scoreboard').hidden=true;$('result').hidden=true;renderPattern(0);}
@@ -213,14 +250,14 @@ async function start(kind){
  const resume=kind==='listen'&&soundLocked?(pausedStep??0):0;
  stop();const token=++playToken;pendingMode=kind;syncTransport();rememberDomain(track.domain);
  // Unlock Web Audio immediately on the gesture; resolve graph data concurrently.
- const lookup=lookupDomainData();
+ const lookup=lookupDomainData(),ageLookup=lookupAgeData();
  if(!soundLocked)setStatus('Finding domain sound…');
  try{
   const audio=readyAudio();
   if(!soundLocked){
-   const [,data]=await Promise.all([audio,lookup]);
+   const [,data,age]=await Promise.all([audio,lookup,ageLookup]);
    if(token!==playToken)return;
-   soundLocked=true;applySound(G.soundFromData(data));
+   soundLocked=true;applySound(G.dnaSound(data,age));
   }else await audio;
  }catch(e){if(token===playToken){stop('Audio error');message(e.message||'Audio could not start.');}return;}
  if(token!==playToken)return;
@@ -260,10 +297,10 @@ document.querySelectorAll('[data-bar]').forEach(btn=>btn.addEventListener('click
 $('discoverRecommended').addEventListener('click',()=>{discoverMode='recommended';renderDiscover();});
 $('discoverRecent').addEventListener('click',()=>{discoverMode='recent';renderDiscover();});
 $('randomDomain').addEventListener('click',()=>{const options=recommended.filter(d=>d!==track?.domain);playDomain(options[Math.floor(Math.random()*options.length)]);});
-$('checkDomainData')?.addEventListener('click',lookupDomainData);
+$('checkDomainData')?.addEventListener('click',()=>{void lookupDomainData();void lookupAgeData();});
 $('useGraphBeat').addEventListener('click',()=>{
- const sound=G.soundFromData(latestData);if(sound===G.NAME_SOUND||sound===track.sound)return;
- stop('PageRank beat ready');soundLocked=true;sharedSound=false;applySound(sound);$('incomingChallenge').hidden=true;
+ const sound=candidateSound();if((!latestData&&!latestAge)||sound===track.sound||rankLoading||ageLoading)return;
+ stop('DNA beat ready');soundLocked=true;sharedSound=false;applySound(sound);$('incomingChallenge').hidden=true;
  const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.set('sound',sound);for(const key of ['mode','score','acc'])url.searchParams.delete(key);
  try{history.replaceState(null,'',url);}catch{}
 });

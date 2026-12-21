@@ -29,6 +29,12 @@ Open http://localhost:8000. Audio requires a user gesture.
 - Shared URLs pin a versioned sound profile, making the exact beat replayable even without the rank service. Graph profile scores are separated from name-based personal bests. Legacy guided-v2 challenge links without a sound parameter retain their original name-based groove.
 - Graph rank service is independent and has no uptime guarantee.
 
+## Domain DNA
+- Public registration date via RDAP is resolved against a bundled IANA HTTPS registry bootstrap (snapshot 2026-12-02), with a 4.5-second overall timeout, browser-local seven-day cache, and no storage of registrant/contact data. The actual matched registration domain is shown for subdomains; unsupported zones, missing dates and network errors use the acoustic fallback.
+- Registration year sets the kit's timbre: before 2000 Vintage, 2000–2009 Classic Rock, 2010–2019 Indie, 2020+ Modern. These are creative categories, not genre claims. All four use different pitch and EQ settings on the existing seven licensed acoustic samples; no additional drum recordings are bundled. The synth fallback is tuned too.
+- The most recent two observed PageRank releases give a percentage rank-position improvement, not backlink growth. At +10% or higher the beat speeds up by 6 BPM, at −10% or lower it slows by 6 BPM; otherwise tempo is unchanged. Actual applied changes are bounded by 72–190 BPM. Missing history is neutral. Ranked beat density/fills and base tempo are still set by PageRank, with an explicitly unranked domain getting the sparsest beat.
+- Age and rank requests run in parallel without extending the 4.5-second individual request budget. The Domain DNA panel shows date, observed rank change, current hit count, kit character, and actual tempo adjustment. Shared DNA profiles are pinned in URLs and never change mid-session; the explicit “Use latest DNA beat” action replaces the groove. Older profiles and score keys remain supported.
+
 ## Deploy
 
 Enable GitHub Pages from the main branch, root folder, when your repository visibility/plan supports it. Set the custom domain in Pages and configure DNS separately. No secrets or backend are needed.
@@ -40,4 +46,5 @@ node tests/core.test.js
 node tests/audio.test.js
 node tests/transport.test.js
 node tests/domain-data.test.js
+node tests/domain-age.test.js
 ```
