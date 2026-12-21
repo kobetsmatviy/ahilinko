@@ -25,13 +25,13 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const submit=()=>el('domainForm').listeners.submit({preventDefault(){}});
 const key=code=>events.keydown({code,target:{tagName:'BODY'},preventDefault(){}});
 (async()=>{
- assert.equal(el('domainPlayText').textContent,'Play');assert.equal(el('discoverList').children.length,0);assert.equal(el('totalDomains').textContent,'—');assert.equal(el('discoverRecent').attrs['aria-pressed'],'true');assert.equal(el('barLabel').textContent,'BAR 1');const activeCells=el('steps').children.filter(x=>typeof x.className==='string'&&x.className.split(' ').includes('on'));assert.ok(activeCells.length);assert.ok(activeCells.every(x=>['W','A','D','SPACE'].includes(x.children[0]?.textContent)));
- el('discoverRecent').listeners.click();assert.equal(el('discoverEmpty').hidden,false);
+ assert.equal(el('domainPlayText').textContent,'Play');assert.equal(el('discoverList').children.length,0);assert.equal(el('totalDomains').textContent,'—');assert.equal(el('discoverNew').attrs['aria-pressed'],'true');assert.equal(el('barLabel').textContent,'BAR 1');const activeCells=el('steps').children.filter(x=>typeof x.className==='string'&&x.className.split(' ').includes('on'));assert.ok(activeCells.length);assert.ok(activeCells.every(x=>['W','A','D','SPACE'].includes(x.children[0]?.textContent)));
+ el('discoverNew').listeners.click();assert.equal(el('discoverEmpty').hidden,false);
  submit();await flush();assert.equal(el('domainPlayText').textContent,'Pause');assert.ok(timer);assert.equal(stats.local('ahilinko.com').plays,1);
- time=.3;timer();const before=canceled;submit();await flush();assert.equal(el('listenText').textContent,'Resume');assert.equal(timer,null);assert.ok(canceled>before);
+ const firstSeen=stats.local('ahilinko.com').firstSeen;assert.ok(firstSeen>0);time=.3;timer();const before=canceled;submit();await flush();assert.equal(el('listenText').textContent,'Resume');assert.equal(timer,null);assert.ok(canceled>before);
  submit();await flush();assert.ok(timer);assert.equal(stats.local('ahilinko.com').plays,1);
  key('KeyA');await flush();assert.equal(timer,null);assert.equal(el('listenText').textContent,'Listen');assert.equal(hits.at(-1)[0],'snare');
- el('play').listeners.click();await flush();assert.equal(el('playText').textContent,'Stop challenge');assert.equal(el('best').textContent,'60s');assert.equal(stats.local('ahilinko.com').plays,2);
+ el('play').listeners.click();await flush();assert.equal(el('playText').textContent,'Stop challenge');assert.equal(el('best').textContent,'60s');assert.equal(stats.local('ahilinko.com').plays,2);assert.equal(stats.local('ahilinko.com').firstSeen,firstSeen);
  const reference=new Game.MinuteChallenge(G.generate('ahilinko.com').pattern),codes={hat:'KeyW',kick:'Space',crash:'KeyD',snare:'KeyA'};
  let points=0;while(reference.current().bar===0){for(const kind of reference.pending()){time+=.1;key(codes[kind]);await flush();reference.hit(kind,points*100);points++;}}
  assert.equal(el('barLabel').textContent,'BAR 2');assert.equal(Number(el('score').textContent),points);time+=61;timer();await flush();assert.equal(timer,null);assert.equal(el('playText').textContent,'60s Challenge');assert.equal(stats.local('ahilinko.com').best,points);assert.match(el('result').textContent,/Your best for this domain/);
@@ -42,13 +42,13 @@ const key=code=>events.keydown({code,target:{tagName:'BODY'},preventDefault(){}}
  el('discoverPopular').listeners.click();assert.equal(el('discoverList').children.length,3);assert.equal(el('discoverList').children[0].children[1].textContent,'ahilinko.com');el('discoverList').children[0].listeners.click();await flush();assert.equal(el('trackDomain').textContent,'ahilinko.com');assert.equal(el('discoverPopular').attrs['aria-pressed'],'true');
  // Online panel: a single global snapshot must survive domain changes.
  const globalSnapshot={domains:12,players:8,totalPlays:43,countries:2,activePlayers:3,topCountries:[{country:'UA',plays:30},{country:'US',plays:13}]};
- let reads=0;const online={...stats,enabled:true,global:async()=>{reads++;return globalSnapshot;},discover:async mode=>({domains:[mode==='popular'?'ahilinko.com':'google.com']})};
+ let reads=0;const online={...stats,enabled:true,global:async()=>{reads++;return globalSnapshot;},discover:async mode=>({items:mode==='popular'?[{domain:'ahilinko.com',plays:42}]:[{domain:'google.com',createdAt:Date.now()-7200000}]})};
  context.window.AhilinkoStats={createClient:()=>online};
  vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../js/app.js'),'utf8'),context);await flush();
  assert.equal(el('totalDomains').textContent,'12');assert.equal(el('uniquePlayers').textContent,'8');
- assert.equal(el('totalPlays').textContent,'43');
+ assert.equal(el('totalPlays').textContent,'43');assert.equal(el('discoverList').children[0].children[2].textContent,'2h ago');
  assert.equal(el('topCountries').children.length,2);assert.equal(el('topCountries').children[0].children[0].children[1].src,'https://flagcdn.com/w40/ua.png');assert.equal(el('topCountries').children[0].children[0].children[2].textContent,'Ukraine');assert.equal(el('topCountries').children[0].children[0].children[3].textContent,'30');
  el('domain').value='eproves.com';submit();await flush();assert.equal(el('trackDomain').textContent,'eproves.com');
- assert.equal(el('totalDomains').textContent,'12');assert.equal(el('uniquePlayers').textContent,'8');assert.ok(reads>=2);await el('discoverPopular').listeners.click();await flush();assert.equal(el('discoverList').children[0].children[1].textContent,'ahilinko.com');
+ assert.equal(el('totalDomains').textContent,'12');assert.equal(el('uniquePlayers').textContent,'8');assert.ok(reads>=2);await el('discoverPopular').listeners.click();await flush();assert.equal(el('discoverList').children[0].children[1].textContent,'ahilinko.com');assert.equal(el('discoverList').children[0].children[2].textContent,'42');
  console.log('Transport tests passed: pause/resume, manual input, timed challenge, local best, domain switch, share, no fake totals.');
 })().catch(e=>{console.error(e);process.exitCode=1});

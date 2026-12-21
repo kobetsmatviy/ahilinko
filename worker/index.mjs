@@ -81,8 +81,8 @@ export default {async fetch(req,env){
   }
   if(req.method==='GET'&&url.pathname==='/discover'){
    const mode=url.searchParams.get('mode');
-   const result=mode==='recent'?await DB.prepare('SELECT domain FROM domain_activity ORDER BY last_play_at DESC,domain ASC LIMIT 12').all():mode==='popular'?await DB.prepare('SELECT domain FROM domains ORDER BY total_plays DESC,domain ASC LIMIT 12').all():mode==='new'?await DB.prepare('SELECT domain FROM domains ORDER BY created_at DESC LIMIT 12').all():mode==='trending'?await DB.prepare('SELECT domain FROM plays WHERE started_at>? GROUP BY domain ORDER BY count(DISTINCT device) DESC,count(*) DESC,domain ASC LIMIT 12').bind(now-7*86400000).all():null;
-   return result?send({domains:result.results.map(r=>r.domain)}):send({error:'mode'},400);
+   const result=mode==='recent'?await DB.prepare('SELECT domain FROM domain_activity ORDER BY last_play_at DESC,domain ASC LIMIT 12').all():mode==='popular'?await DB.prepare('SELECT domain,total_plays AS plays FROM domains ORDER BY total_plays DESC,domain ASC LIMIT 12').all():mode==='new'?await DB.prepare('SELECT domain,created_at AS createdAt FROM domains ORDER BY created_at DESC,domain ASC LIMIT 12').all():mode==='trending'?await DB.prepare('SELECT domain FROM plays WHERE started_at>? GROUP BY domain ORDER BY count(DISTINCT device) DESC,count(*) DESC,domain ASC LIMIT 12').bind(now-7*86400000).all():null;
+   return result?send({domains:result.results.map(r=>r.domain),...(['new','popular'].includes(mode)?{items:result.results}: {})}):send({error:'mode'},400);
   }
   if(req.method==='GET'&&url.pathname==='/catalog'){
    // Only domains with enough real recorded activity are eligible for static SEO pages.

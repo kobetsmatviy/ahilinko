@@ -39,3 +39,8 @@ db.execute("INSERT OR IGNORE INTO challenge_completions VALUES('i')")
 db.execute("INSERT OR IGNORE INTO challenge_completions VALUES('i')")
 assert db.execute("SELECT count(*) FROM challenge_completions").fetchone()==(1,)
 print('City aggregation, privacy threshold, migration and completion idempotency passed.')
+
+db.execute("INSERT INTO plays VALUES('j','google.com','five','listen',999,'UA')")
+assert db.execute("SELECT domain,created_at FROM domains ORDER BY created_at DESC,domain ASC").fetchall()==[('corydo.com',103),('eproves.com',100),('google.com',1)]
+assert db.execute("SELECT domain,total_plays FROM domains ORDER BY total_plays DESC,domain ASC").fetchone()==('google.com',7)
+print('New domain first appearance unchanged by replay; Popular counts all launches.')

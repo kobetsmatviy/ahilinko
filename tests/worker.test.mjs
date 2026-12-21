@@ -28,10 +28,10 @@ assert.equal(response.status,200);
 assert.deepEqual(await response.json(),{domains:2,players:3,totalPlays:7,countries:2,activePlayers:1,topCountries:[{country:'UA',plays:4},{country:'US',plays:3}]});
 console.log('Global stats API response passed.');
 
-for(const [mode,expected] of [['recent','last_play_at DESC'],['popular','total_plays DESC']]){
- const DB={prepare(sql){assert.ok(sql.includes(expected));return {async all(){return {results:[{domain:'google.com'}]};}};}};
+for(const [mode,expected] of [['recent','last_play_at DESC'],['popular','total_plays DESC'],['new','created_at DESC']]){
+ const DB={prepare(sql){assert.ok(sql.includes(expected));return {async all(){return {results:[{domain:'google.com',...(mode==='popular'?{plays:42}:mode==='new'?{createdAt:123}:{})}]};}};}};
  const r=await worker.fetch(new Request('https://worker.example.com/discover?mode='+mode),{DB});
- assert.equal(r.status,200);assert.deepEqual(await r.json(),{domains:['google.com']});
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),{domains:['google.com'],...(mode==='popular'?{items:[{domain:'google.com',plays:42}]}:mode==='new'?{items:[{domain:'google.com',createdAt:123}]}:{})});
 }
 console.log('Discovery API modes passed.');
 

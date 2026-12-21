@@ -155,3 +155,5 @@ a:focus-visible{color:var(--lime);text-decoration:underline}
 .country-details strong{font-weight:650;text-align:right;overflow-wrap:anywhere}
 .country-details>small{display:block;margin-top:8px;font-size:10px}
 @media(max-width:1100px){.country-details{position:relative;top:auto;width:100%;max-height:none;margin-top:6px}}
+
+.discover-item{gap:6px}.discover-meta{flex:none;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}.discover-item:hover .discover-meta,.discover-item.is-active .discover-meta{color:var(--text)}

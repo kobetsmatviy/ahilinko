@@ -28,7 +28,7 @@ With the API the left panel is global and never depends on the currently selecte
 - Total Plays: starting Listen or Challenge counts once; pause/resume and individual manual drum hits do not count.
 - Top 10 Countries ranks known country codes by number of plays, not visitors. The panel refreshes after a play and every minute while the tab is open. Country count and recent player aggregates remain available in the API but are not shown.
 - Country comes from Cloudflare's request metadata, approximated from the network. New plays also record approximate city/region/timezone/network and coarse device type, OS, browser and language (not raw IP, raw UA or street address). City and breakdown labels are public only after at least 3 distinct anonymous browser IDs in the group. Challenge completion is counted separately without uploading an individual score. Existing plays have no retroactive details. Unknown locations are excluded from country counts. No Google Analytics or Search Console integration.
-- Recent and Popular show the most recently played domains and the most played domains by total launches, respectively. With no global API they use browser-local history and counts.
+- New and Popular show the newest distinct domains by their first recorded play (relative time) and the most played domains (total launch count, all time). Replaying a domain does not change its first-seen date. With no global API, they use explicitly marked browser-local data; old local records may lack a first-seen date.
 - Personal best and sharing remain local. The earlier score-publishing UI is removed; legacy score API/tables remain for backwards compatibility. Rate limits are basic; automated input or multiple IDs can still distort counts.
 
 ### Setup and maintenance

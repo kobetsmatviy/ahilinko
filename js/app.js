@@ -11,7 +11,7 @@ const colors={hat:'var(--hat)',snare:'var(--snare)',kick:'var(--kick)',crash:'va
 let track,mode='idle',pendingMode=null,pausedStep=null,firstStep=0,timer=null,raf=null,game=null,startedAt=0,stepDuration=0,nextStep=0,lastVisual=-99,playToken=0,feedbackTimer;const flashTimers={};let cells=[],displayBar=0;
 const examples=["drummersurvival.com","alexakhilova.com","seobaza.com.ua","eproves.com","corydo.com","motsac.com","whatsuits.me","google.com","ahrefs.com"];
 const recommended=["github.com","youtube.com","wikipedia.org","reddit.com","spotify.com","semrush.com","stackoverflow.com","cloudflare.com"];
-let discoverMode='recent',sessionRecents=[],discoveryToken=0,globalDiscover=null;
+let discoverMode='new',sessionRecents=[],discoveryToken=0,globalDiscover=null;
 const FALLBACK_ICON='assets/favicon.svg';
 const RECENT_KEY='ahilinko:recent-domains:v1';
 let suggestions=[],suggestionIndex=-1;
@@ -29,27 +29,38 @@ function rememberDomain(domain){
  try{localStorage.setItem(RECENT_KEY,JSON.stringify(sessionRecents));}catch{}
  renderDiscover();
 }
+function ago(time){
+ if(!Number.isFinite(time)||time<=0)return '—';
+ const seconds=Math.max(0,Math.floor((Date.now()-time)/1000));
+ if(seconds<60)return 'just now';
+ if(seconds<3600)return Math.floor(seconds/60)+'m ago';
+ if(seconds<86400)return Math.floor(seconds/3600)+'h ago';
+ if(seconds<86400*365)return Math.floor(seconds/86400)+'d ago';
+ return Math.floor(seconds/(86400*365))+'y ago';
+}
 function renderDiscover(){
  const list=$('discoverList');list.replaceChildren();
- const isRecent=discoverMode==='recent',global=Array.isArray(globalDiscover),domains=global?globalDiscover:isRecent?recentDomains():S.popularDomains();
- for(const [id,name] of [['discoverRecent','recent'],['discoverPopular','popular']])$(id).setAttribute('aria-pressed',String(discoverMode===name));
- $('discoverEmpty').hidden=domains.length>0;$('discoverEmpty').textContent='No domains played yet.';
- $('discoverNote').textContent=global?(isRecent?'Recently played across Ahilinko.':'Most played across Ahilinko.'):(S.enabled?'Local activity until global stats are available.':'Saved on this browser only.');
- for(const domain of domains){
+ const isNew=discoverMode==='new',global=Array.isArray(globalDiscover);
+ const items=global?globalDiscover:(isNew?S.newDomains():S.popularDomains()).map(domain=>({domain,plays:S.local(domain).plays,createdAt:S.local(domain).firstSeen}));
+ for(const [id,name] of [['discoverNew','new'],['discoverPopular','popular']])$(id).setAttribute('aria-pressed',String(discoverMode===name));
+ $('discoverEmpty').hidden=items.length>0;$('discoverEmpty').textContent='No domains played yet.';
+ $('discoverNote').textContent=global?(isNew?'First played on Ahilinko.':'All-time plays across Ahilinko.'):(S.enabled?'Local activity until global stats are available.':'Saved on this browser only.');
+ for(const {domain,plays,createdAt} of items){
   const btn=document.createElement('button');btn.type='button';btn.className='discover-item';btn.setAttribute('aria-label','Play '+domain);
   if(domain===track?.domain)btn.classList.add('is-active');
   const img=document.createElement('img');img.className='domain-favicon';img.alt='';img.width=20;img.height=20;img.loading='lazy';
   if(!global)img.src=FALLBACK_ICON;else favicon(img,domain);
   const name=document.createElement('span');name.textContent=domain;
+  const meta=document.createElement('span');meta.className='discover-meta';meta.textContent=isNew?ago(createdAt):Number.isSafeInteger(plays)?rankFormat(plays):'—';meta.title=isNew?'Time since first play': 'Total plays';
   const play=document.createElement('span');play.className='discover-play';play.textContent='▶';play.setAttribute('aria-hidden','true');
-  btn.append(img,name,play);btn.addEventListener('click',()=>playDomain(domain));list.append(btn);
+  btn.append(img,name,meta,play);btn.addEventListener('click',()=>playDomain(domain));list.append(btn);
  }
 }
 async function selectDiscover(name){
  if(name!==discoverMode)globalDiscover=null;
  discoverMode=name;const token=++discoveryToken;renderDiscover();
  if(S.enabled){const data=await S.discover(name);if(token!==discoveryToken)return;
-  globalDiscover=Array.isArray(data?.domains)?data.domains.filter(d=>typeof d==='string'):null;renderDiscover();
+  globalDiscover=Array.isArray(data?.items)?data.items.filter(d=>d&&typeof d.domain==='string'):Array.isArray(data?.domains)?data.domains.filter(d=>typeof d==='string').map(domain=>({domain})):null;renderDiscover();
  }
 }
 function closeSuggestions(){
@@ -266,7 +277,7 @@ $('domain').addEventListener('keydown',e=>{
 });
 $('domain').addEventListener('blur',()=>setTimeout(closeSuggestions,100));
 document.querySelectorAll('[data-favicon]').forEach(img=>favicon(img,img.dataset.favicon));
-$('discoverRecent').addEventListener('click',()=>selectDiscover('recent'));
+$('discoverNew').addEventListener('click',()=>selectDiscover('new'));
 $('discoverPopular').addEventListener('click',()=>selectDiscover('popular'));
 $('listen').addEventListener('click',()=>start('listen'));$('play').addEventListener('click',()=>start('game'));$('share').addEventListener('click',share);
 document.querySelectorAll('.drum').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();strike(el.dataset.instrument);});el.addEventListener('click',e=>{if(e.detail===0)strike(el.dataset.instrument);});});
