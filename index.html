@@ -9,12 +9,12 @@
 <meta property="og:description" content="What does your website sound like? Generate its original drum groove and play it.">
 <title>Ahilinko — Every domain has a beat</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
-<script defer src="js/generator.js"></script>
+<link rel="stylesheet" href="css/style.css?v=4">
+<script defer src="js/generator.js?v=4"></script>
 <script defer src="js/samples.js?v=3"></script>
 <script defer src="js/audio.js?v=3"></script>
-<script defer src="js/game.js"></script>
-<script defer src="js/app.js?v=3"></script>
+<script defer src="js/game.js?v=4"></script>
+<script defer src="js/app.js?v=4"></script>
 </head>
 <body>
 <header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition" id="audioKit" role="status" title="Audio engine">AUDIO · READY</span><label class="volume-label" title="Volume"><span aria-hidden="true">VOL</span><input id="volume" type="range" min="0" max="100" value="65" aria-label="Volume"></label></div></header>
@@ -41,7 +41,7 @@
 </div>
 <div class="stage-status" id="stageStatus" role="status">Ready to play</div>
 </div>
-<div class="sequencer"><div class="sequence-head"><span class="tiny">THE GROOVE</span><span class="tiny" id="barLabel">1 BAR · 4/4</span></div><div id="steps" class="steps" aria-label="Rhythm pattern"></div></div>
+<div class="sequencer"><div class="sequence-head"><span class="tiny">THE GROOVE</span><span class="tiny" id="barLabel">BAR 1 / 4 · 4/4</span></div><div class="bar-nav" role="group" aria-label="Preview a bar"><button type="button" data-bar="0" aria-pressed="true">1</button><button type="button" data-bar="1" aria-pressed="false">2</button><button type="button" data-bar="2" aria-pressed="false">3</button><button type="button" data-bar="3" aria-pressed="false" title="Closing fill">4 <span>FILL</span></button></div><div id="steps" class="steps" aria-label="Rhythm pattern"></div></div>
 <div class="transport">
 <button type="button" id="listen" class="primary transport-btn"><span class="play-icon" aria-hidden="true">▶</span><span id="listenText">Listen</span></button>
 <button type="button" id="play" class="secondary transport-btn"><span aria-hidden="true">◈</span><span id="playText">Play challenge</span></button>

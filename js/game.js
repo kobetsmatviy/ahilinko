@@ -1,6 +1,7 @@
 (function(root){
 'use strict';
-function buildTargets(pattern,bpm,bars=2){const step=60/bpm/4;let targets=[];for(let b=0;b<bars;b++)for(const [kind,hits] of Object.entries(pattern))for(const hit of hits)targets.push({kind,time:(b*16+hit)*step,used:false});return targets.sort((a,b)=>a.time-b.time);}
+function barsOf(pattern,bars=2){return Array.isArray(pattern)?pattern:Array.from({length:bars},()=>pattern);}
+function buildTargets(pattern,bpm,bars=2){const step=60/bpm/4;let targets=[];barsOf(pattern,bars).forEach((bar,b)=>{for(const [kind,hits] of Object.entries(bar))for(const hit of hits)targets.push({kind,time:(b*16+hit)*step,used:false});});return targets.sort((a,b)=>a.time-b.time);}
 class Challenge{
  constructor(pattern,bpm,bars=2){this.targets=buildTargets(pattern,bpm,bars);this.window=Math.min(.14,60/bpm/4*.72);this.reset();}
  reset(){for(const t of this.targets)t.used=false;this.score=0;this.combo=0;this.maxCombo=0;this.hitCount=0;this.extra=0;this.missed=0;this.quality=0;this.finished=false;}
@@ -14,8 +15,9 @@ class Challenge{
 class GuidedChallenge{
  constructor(pattern,bars=2){
   this.groups=[];this.targets=[];
-  for(let bar=0;bar<bars;bar++)for(let step=0;step<16;step++){
-   const hits=Object.entries(pattern).filter(([,steps])=>steps.includes(step)).map(([kind])=>({kind,used:false,bar,step}));
+  const sequence=barsOf(pattern,bars);this.barCount=sequence.length;
+  for(let bar=0;bar<sequence.length;bar++)for(let step=0;step<16;step++){
+   const hits=Object.entries(sequence[bar]).filter(([,steps])=>steps.includes(step)).map(([kind])=>({kind,used:false,bar,step}));
    if(hits.length){this.groups.push({bar,step,hits});this.targets.push(...hits);}
   }
   this.position=0;this.hitCount=0;this.extra=0;this.score=0;this.combo=0;this.maxCombo=0;this.finished=this.groups.length===0;

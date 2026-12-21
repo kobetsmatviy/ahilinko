@@ -1,6 +1,6 @@
 # Ahilinko — Every domain has a beat
 
-Static browser MVP. Enter a domain to generate a reproducible original drum groove, listen, play a two-bar rhythm challenge, and share the same groove via its URL.
+Static browser MVP. Enter a domain to generate a reproducible original drum groove, listen, play a four-bar rhythm challenge, and share the same groove via its URL.
 
 ## Run locally
 
@@ -12,8 +12,9 @@ Open http://localhost:8000. Audio requires a user gesture.
 
 - Space = kick, A = snare, W = hi-hat, D = crash (physical key positions, independent of keyboard language). The drums also respond to pointer/touch input.
 - Play starts playback; Listen toggles the loop. The domain input suggests example domains and locally saved recent searches.
-- Play challenge is guided step-by-step across two bars. The highlighted step waits until every required instrument has been hit, in any order; empty steps are skipped. Wrong hits reduce hit accuracy but never advance the step. Accuracy measures correct input, not rhythmic timing.
-- Personal bests are stored locally in your browser.
+- Play challenge is guided step-by-step across four bars. The highlighted step waits until every required instrument has been hit, in any order; empty steps are skipped. Wrong hits reduce hit accuracy but never advance the step. Accuracy measures correct input, not rhythmic timing.
+- Four-bar compositions use eight styles, seeded tempo, different bars and a closing fill. Jazz and hip-hop use an eighth-note swing. Preview individual bars when stopped.
+- Personal bests are stored locally in your browser. Rhythm Engine 2.0 uses separate scores; old guided-v1 scores are not compared with the longer challenge.
 - Shared links encode the domain and, after a completed challenge, the unverified self-reported score and accuracy. No account or verified leaderboard.
 - No live SEO metrics, accounts or paid APIs. All patterns are generated in the browser; audio is played locally through Web Audio. Favicon images use Google's public favicon service (with a local fallback); example and played domain names are sent to that service, but typed drafts are not.
 - Acoustic kit: seven local Pearl Master Studio WAV files, with deterministic accents and subtle pitch variations. Missing/undecodable samples fall back to browser-synthesized drums. The embedded PCM bundle in js/samples.js is decoded locally without fetch or a server; original WAV files are retained for attribution and maintenance. No audio CDN or external audio service. See [sample credits](assets/sounds/README.md).
@@ -26,4 +27,5 @@ Enable GitHub Pages from the main branch, root folder, when your repository visi
 
 ```sh
 node tests/core.test.js
+node tests/audio.test.js
 ```

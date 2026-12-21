@@ -5,9 +5,18 @@ assert.equal(G.normalize('https://www.Example.com/path?q=1'),'example.com');
 assert.equal(G.normalize('example.com.'),'example.com');
 for(const bad of ['','invalid','http://user:pw@example.com','https://-bad.com','ftp://example.com'])assert.throws(()=>G.normalize(bad));
 assert.deepEqual(G.generate('https://www.example.com/'),G.generate('example.com'));
-const tracks=Array.from({length:100},(_,i)=>G.generate('site'+i+'.com'));
-assert.ok(new Set(tracks.map(t=>JSON.stringify([t.bpm,t.pattern]))).size>75);
-for(const t of tracks){assert.ok(t.bpm>=72&&t.bpm<=150);for(const hits of Object.values(t.pattern))assert.ok(hits.every(n=>Number.isInteger(n)&&n>=0&&n<16));}
+const tracks=Array.from({length:500},(_,i)=>G.generate('site'+i+'.com'));
+assert.ok(new Set(tracks.map(t=>JSON.stringify([t.bpm,t.pattern]))).size>450);
+assert.deepEqual([...new Set(tracks.map(t=>t.style))].sort(),['Breakbeat','Disco','Funk','Hip-hop','Jazz','Metal','Punk','Rock']);
+for(const t of tracks){
+ assert.ok(t.bpm>=72&&t.bpm<=190);assert.equal(t.pattern.length,4);assert.equal(t.bars,4);assert.ok(t.pattern[3].snare.some(n=>n>=13));assert.notDeepEqual(t.pattern[0],t.pattern[3]);
+ for(const bar of t.pattern){assert.deepEqual(Object.keys(bar),G.instruments);for(const hits of Object.values(bar)){assert.ok(hits.every(n=>Number.isInteger(n)&&n>=0&&n<16));assert.deepEqual(hits,[...new Set(hits)].sort((a,b)=>a-b));}}
+ for(let i=0;i<64;i++){assert.ok(G.stepOffset(t,i)<G.stepOffset(t,i+1));assert.equal(G.currentStep(t,G.stepOffset(t,i)+.00001),i);}
+ assert.equal(G.stepOffset(t,64),64);assert.equal(G.currentStep(t,-.1),-1);
+ const game=new GuidedChallenge(t.pattern);assert.equal(game.barCount,4);const total=t.pattern.reduce((sum,bar)=>sum+Object.values(bar).reduce((n,hits)=>n+hits.length,0),0);assert.equal(game.targets.length,total);
+ const seen=new Set();while(!game.finished){seen.add(game.current().bar);for(const kind of game.pending())assert.equal(game.hit(kind).correct,true);}
+ assert.deepEqual([...seen],[0,1,2,3]);assert.equal(game.stats().accuracy,100);assert.equal(game.stats().hitCount,total);
+}
 const t=G.generate('ahilinko.com');const challenge=new Challenge(t.pattern,t.bpm);const targets=buildTargets(t.pattern,t.bpm);
 for(const x of targets)assert.equal(challenge.hit(x.kind,x.time).label,'Perfect');
 assert.equal(challenge.finish().accuracy,100);
