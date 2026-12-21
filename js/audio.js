@@ -1,9 +1,17 @@
 (function(root){
 'use strict';
-let context,master,noise,volume=.65,loading;
+let context,master,noise,volume=1,loading;
 const manifest={kick:['kick-01.wav'],snare:['snare-01.wav','snare-02.wav','snare-03.wav'],hat:['hihat-closed.wav'],crash:['crash-01.wav','crash-02.wav']};
 const levels={kick:.88,snare:.76,hat:.38,crash:.50};
-const bank={},counters={};
+const bank={},counters={},autoSources=new Set();
+function ownSource(source,auto,...nodes){
+ if(auto)autoSources.add(source);
+ source.onended=()=>{autoSources.delete(source);source.disconnect();for(const node of nodes)node.disconnect();};
+}
+function cancelAuto(){
+ for(const source of autoSources){try{source.stop();}catch{}}
+ autoSources.clear();
+}
 // Embedded PCM data works over HTTP, GitHub Pages and file://, without fetch/CORS.
 function decodePcm16(encoded){
  if(typeof encoded!=='string')throw Error('Missing embedded WAV data');
@@ -48,7 +56,7 @@ function sampleHit(kind,t,accent,variation){
  const item=samples[index%samples.length],source=context.createBufferSource(),gain=context.createGain();
  source.buffer=item.buffer;source.playbackRate.value=variation?variation.rate:.985+Math.random()*.03;
  gain.gain.value=item.gain*accent*(variation?1:.92+Math.random()*.08);
- source.connect(gain);gain.connect(master);source.onended=()=>{source.disconnect();gain.disconnect();};source.start(t);
+ source.connect(gain);gain.connect(master);ownSource(source,Boolean(variation),gain);source.start(t);
  return true;
 }
 async function ready(){
@@ -63,20 +71,20 @@ async function ready(){
  return context;
 }
 function setVolume(value){volume=Math.max(0,Math.min(1,value));if(master)master.gain.setTargetAtTime(volume*.58,context.currentTime,.025);}
-function tone(t,type,freq,end,duration,level){
- const osc=context.createOscillator(),gain=context.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(20,end),t+duration*.75);gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+duration+.005);
+function tone(t,type,freq,end,duration,level,auto){
+ const osc=context.createOscillator(),gain=context.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(20,end),t+duration*.75);gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain);gain.connect(master);ownSource(osc,auto,gain);osc.start(t);osc.stop(t+duration+.005);
 }
-function noiseHit(t,filterType,freq,q,duration,level){
- const s=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();s.buffer=noise;filter.type=filterType;filter.frequency.value=freq;filter.Q.value=q;gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(filter);filter.connect(gain);gain.connect(master);s.start(t,Math.random()*.3);s.stop(t+duration+.005);
+function noiseHit(t,filterType,freq,q,duration,level,auto){
+ const s=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();s.buffer=noise;filter.type=filterType;filter.frequency.value=freq;filter.Q.value=q;gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(filter);filter.connect(gain);gain.connect(master);ownSource(s,auto,filter,gain);s.start(t,Math.random()*.3);s.stop(t+duration+.005);
 }
 function hit(kind,t,accent=1,variation){
  if(!context)return; t=Math.max(t??context.currentTime,context.currentTime);
  if(sampleHit(kind,t,accent,variation))return;
- if(kind==='kick'){tone(t,'sine',145,43,.23,1.0*accent);tone(t,'triangle',82,43,.10,.15*accent);noiseHit(t,'lowpass',1200,.7,.022,.10*accent);}
- else if(kind==='snare'){tone(t,'triangle',205,137,.105,.30*accent);noiseHit(t,'bandpass',2100,.65,.18,.60*accent);noiseHit(t,'highpass',4500,.7,.105,.19*accent);}
- else if(kind==='hat'){noiseHit(t,'highpass',7600,.8,.065,.22*accent);noiseHit(t,'bandpass',10500,.65,.045,.12*accent);}
- else if(kind==='crash'){noiseHit(t,'highpass',5000,.65,.72,.25*accent);noiseHit(t,'bandpass',9200,.8,.56,.15*accent);}
- else if(kind==='click'){tone(t,'sine',accent>1?1100:800,accent>1?950:700,.045,.19);}
+ if(kind==='kick'){tone(t,'sine',145,43,.23,1.0*accent,Boolean(variation));tone(t,'triangle',82,43,.10,.15*accent,Boolean(variation));noiseHit(t,'lowpass',1200,.7,.022,.10*accent,Boolean(variation));}
+ else if(kind==='snare'){tone(t,'triangle',205,137,.105,.30*accent,Boolean(variation));noiseHit(t,'bandpass',2100,.65,.18,.60*accent,Boolean(variation));noiseHit(t,'highpass',4500,.7,.105,.19*accent,Boolean(variation));}
+ else if(kind==='hat'){noiseHit(t,'highpass',7600,.8,.065,.22*accent,Boolean(variation));noiseHit(t,'bandpass',10500,.65,.045,.12*accent,Boolean(variation));}
+ else if(kind==='crash'){noiseHit(t,'highpass',5000,.65,.72,.25*accent,Boolean(variation));noiseHit(t,'bandpass',9200,.8,.56,.15*accent,Boolean(variation));}
+ else if(kind==='click'){tone(t,'sine',accent>1?1100:800,accent>1?950:700,.045,.19,Boolean(variation));}
 }
-root.AhilinkoAudio={ready,hit,setVolume,humanize,sampleStatus:()=>Object.fromEntries(Object.keys(manifest).map(k=>[k,bank[k]?.length??0])),now:()=>context?.currentTime??0,context:()=>context};
+root.AhilinkoAudio={ready,hit,setVolume,cancelAuto,humanize,sampleStatus:()=>Object.fromEntries(Object.keys(manifest).map(k=>[k,bank[k]?.length??0])),now:()=>context?.currentTime??0,context:()=>context};
 })(window);

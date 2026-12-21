@@ -11,7 +11,7 @@ python3 -m http.server 8000
 Open http://localhost:8000. Audio requires a user gesture.
 
 - Space = kick, A = snare, W = hi-hat, D = crash (physical key positions, independent of keyboard language). The drums also respond to pointer/touch input.
-- Play starts playback; Listen toggles the loop. The domain input suggests example domains and locally saved recent searches.
+- Play and Listen start/pause/resume the loop. A manual drum hit stops autoplay and resets its position without interrupting an active Challenge. The master volume defaults to 100%. The domain input suggests example domains and locally saved recent searches.
 - Play challenge is guided step-by-step across four bars. The highlighted step waits until every required instrument has been hit, in any order; empty steps are skipped. Wrong hits reduce hit accuracy but never advance the step. Accuracy measures correct input, not rhythmic timing.
 - Four-bar compositions use eight styles, seeded tempo, different bars and a closing fill. Jazz and hip-hop use an eighth-note swing. Preview individual bars when stopped.
 - Personal bests are stored locally in your browser. Rhythm Engine 2.0 uses separate scores; old guided-v1 scores are not compared with the longer challenge.
@@ -28,4 +28,5 @@ Enable GitHub Pages from the main branch, root folder, when your repository visi
 ```sh
 node tests/core.test.js
 node tests/audio.test.js
+node tests/transport.test.js
 ```
