@@ -9,14 +9,14 @@
 <meta property="og:description" content="What does your website sound like? Play a free online drum game with beats shaped by domain names.">
 <title>Online Drum Game – Play Drums Online | Ahilinko</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=18">
+<link rel="stylesheet" href="css/style.css?v=19">
 <script defer src="js/generator.js?v=7"></script>
 <script defer src="js/samples.js?v=3"></script>
 <script defer src="js/audio.js?v=6"></script>
 <script defer src="js/game.js?v=5"></script>
 <script defer src="js/stats-config.js?v=2"></script>
 <script defer src="js/stats.js?v=6"></script>
-<script defer src="js/app.js?v=21"></script>
+<script defer src="js/app.js?v=22"></script>
 </head>
 <body>
 <header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition" id="audioKit" role="status" title="Audio engine">AUDIO · READY</span></div></header>
@@ -24,7 +24,7 @@
 <section class="intro">
 <h1>Online drum game<br><em>Every domain has a beat.</em></h1>
 <p class="sub">Play virtual drums with your keyboard or touch. Enter any domain to hear its beat.</p>
-<div class="domain-search"><form id="domainForm" class="domain-form"><label class="sr-only" for="domain">Website domain</label><img id="searchFavicon" class="domain-favicon domain-icon" src="assets/favicon.svg" alt="" width="24" height="24"><input id="domain" type="text" placeholder="yourdomain.com" value="ahilinko.com" maxlength="300" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" role="combobox" aria-autocomplete="list" aria-controls="domainSuggestions" aria-expanded="false" required><button type="submit" id="domainPlay" class="primary generate" aria-pressed="false"><svg class="button-icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.3v13.4L19 12z"/></svg><svg class="button-icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span id="domainPlayText">Play</span></button></form><div id="domainSuggestions" role="listbox" aria-label="Suggested domains" class="domain-suggestions" hidden></div></div>
+<div class="domain-search"><form id="domainForm" class="domain-form"><label class="sr-only" for="domain">Website domain</label><img id="searchFavicon" class="domain-favicon domain-icon" src="assets/favicon.svg" alt="" width="24" height="24"><input id="domain" type="text" placeholder="yourdomain.com" value="ahilinko.com" maxlength="300" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" role="combobox" aria-autocomplete="list" aria-controls="domainSuggestions" aria-expanded="false" required><button type="submit" id="domainPlay" class="primary generate" aria-pressed="false"><svg class="button-icon icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="5" height="8" rx="2"/><rect x="16" y="12" width="5" height="8" rx="2"/></svg><svg class="button-icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span id="domainPlayText">Listen</span></button></form><div id="domainSuggestions" role="listbox" aria-label="Suggested domains" class="domain-suggestions" hidden></div></div>
 <p id="domainError" class="error" role="alert" hidden></p>
 <div class="quick" aria-label="Example domains"><button type="button" data-domain="drummersurvival.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="drummersurvival.com" loading="lazy">drummersurvival.com</button><button type="button" data-domain="alexakhilova.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="alexakhilova.com" loading="lazy">alexakhilova.com</button><button type="button" data-domain="seobaza.com.ua"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="seobaza.com.ua" loading="lazy">seobaza.com.ua</button></div>
 </section>
@@ -45,9 +45,7 @@
 </div>
 <div class="sequencer"><div class="sequence-head"><h3 class="tiny groove-heading">DRUM RHYTHM</h3><span class="tiny" id="barLabel">BAR 1</span></div><div id="steps" class="steps" aria-label="Rhythm pattern"></div></div>
 <div class="transport">
-<button type="button" id="listen" class="primary transport-btn"><svg class="button-icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.3v13.4L19 12z"/></svg><svg class="button-icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span id="listenText">Listen</span></button>
-<button type="button" id="play" class="secondary transport-btn"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12a4 4 0 0 1 3.9 3.3l.8 4.5a2.5 2.5 0 0 1-4.3 2.1L15 15H9l-3.4 2.9a2.5 2.5 0 0 1-4.3-2.1l.8-4.5A4 4 0 0 1 6 8Z"/><path d="M8 10v5m-2.5-2.5h5M16 11h.01M19 14h.01"/></svg><span id="playText">60s Challenge</span></button>
-<button type="button" id="share" class="secondary transport-btn share"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Share</span></button>
+<button type="button" id="play" class="primary transport-btn" aria-pressed="false" title="Start 60-second challenge"><svg class="button-icon icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 21 12-15m4 15L8 6"/><ellipse cx="17.5" cy="4.5" rx="1.6" ry="2.7" transform="rotate(39 17.5 4.5)"/><ellipse cx="6.5" cy="4.5" rx="1.6" ry="2.7" transform="rotate(-39 6.5 4.5)"/></svg><svg class="button-icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span id="playText">Play</span></button>
 </div>
 <div class="scoreboard" id="scoreboard" hidden><div><span class="tiny">HIT ACCURACY</span><strong id="accuracy">—</strong></div><div><span class="tiny">SCORE</span><strong id="score">0</strong></div><div><span class="tiny">COMBO</span><strong id="combo">0×</strong></div><div><span class="tiny">TIME LEFT</span><strong id="best">60s</strong></div></div>
 <p id="incomingChallenge" class="result" hidden></p>
@@ -56,7 +54,7 @@
 </section>
 <aside class="side-panel discover" aria-labelledby="discoverHeading">
 <div class="panel-head"><h2 id="discoverHeading">Discover domain beats</h2></div>
-<div class="discover-tabs" role="group" aria-label="Discover domains"><button type="button" id="discoverNew" aria-pressed="true">New</button><button type="button" id="discoverPopular" aria-pressed="false">Popular</button></div>
+<div class="discover-tabs" role="group" aria-label="Discover domains"><button type="button" id="discoverNew" aria-pressed="true"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>New</button><button type="button" id="discoverPopular" aria-pressed="false"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-4m4 4V8m4 7V5"/></svg>Popular</button></div>
 <div id="discoverList" class="discover-list"></div>
 <p id="discoverEmpty" class="panel-note" hidden>No domains played yet. Start a beat to build your history.</p>
 </aside>

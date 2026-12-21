@@ -1,6 +1,6 @@
 # Ahilinko — Every domain has a beat
 
-Free browser drum game: enter a domain to generate its reproducible original four-bar groove, listen, challenge yourself for 60 seconds, and share the result.
+Free browser drum game: enter a domain to generate its reproducible original four-bar groove, listen or challenge yourself for 60 seconds.
 
 ## Run locally
 
@@ -11,10 +11,10 @@ python3 -m http.server 8000
 Open http://localhost:8000. Audio requires a user gesture.
 
 - Space = kick, A = snare, W = hi-hat, D = crash; physical key positions are independent of keyboard language. Pointer and touch work too.
-- Play and Listen start/pause/resume the loop. Manual hits stop autoplay; they do not stop a running challenge. Master volume is 100%.
+- Listen in the domain picker starts/pauses/resumes the loop. Play starts or stops the 60-second challenge. Manual hits stop autoplay; they do not stop a running challenge. Master volume is 100%.
 - Each domain gets a full four-bar groove, style, tempo, swing where applicable, accents and closing fill, based **only on its normalized name**. There are no live SEO or RDAP requests. Legacy profile functions are retained for regression tests, not used by the website. Older challenge scores and sound parameters are not reused in the new game.
 - 60s Challenge: hit every highlighted instrument (in any order for simultaneous notes). The pattern waits for the correct input and repeats after four bars. A correct input is +1, wrong input −1, final score floored at zero. The timer doesn't wait. Accuracy measures correct input, not musical timing. Only completed rounds save a personal best. Backgrounding the tab stops the round.
-- Local personal records and recent domains stay in the current browser. Shared scores are marked unverified.
+- Local personal records and recent domains stay in the current browser. Incoming legacy shared scores are marked unverified.
 - Seven local Pearl Master Studio samples, with subtle variations and synth fallback. See [sample credits](assets/sounds/README.md).
 - Favicon images are provided by Google's public favicon service. Selected and curated domain names are sent there; typed drafts and unselected recent domains are not.
 
