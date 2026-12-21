@@ -15,8 +15,8 @@ Open http://localhost:8000. Audio requires a user gesture.
 - Play challenge is guided step-by-step across two bars. The highlighted step waits until every required instrument has been hit, in any order; empty steps are skipped. Wrong hits reduce hit accuracy but never advance the step. Accuracy measures correct input, not rhythmic timing.
 - Personal bests are stored locally in your browser.
 - Shared links encode the domain and, after a completed challenge, the unverified self-reported score and accuracy. No account or verified leaderboard.
-- No live SEO metrics, accounts or paid APIs. All patterns and audio are generated in the browser. Favicon images use Google's public favicon service (with a local fallback); example and played domain names are sent to that service, but typed drafts are not.
-- No third-party samples or dependencies.
+- No live SEO metrics, accounts or paid APIs. All patterns are generated in the browser; audio is played locally through Web Audio. Favicon images use Google's public favicon service (with a local fallback); example and played domain names are sent to that service, but typed drafts are not.
+- Acoustic kit: seven local Pearl Master Studio WAV files, with deterministic accents and subtle pitch variations. Missing/undecodable samples fall back to browser-synthesized drums. No audio CDN or external audio service. See [sample credits](assets/sounds/README.md).
 
 ## Deploy
 

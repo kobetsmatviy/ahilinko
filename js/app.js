@@ -87,7 +87,7 @@ function schedule(){
  if(mode!=='listen')return;
  const now=A.now();while(startedAt+nextStep*stepDuration<now+.09){
   const t=startedAt+nextStep*stepDuration,step=nextStep%16;
-  for(const kind of G.instruments)if(track.pattern[kind].includes(step))A.hit(kind,t,kind==='hat'&&step%4!==0?.65:1);
+  for(const kind of G.instruments)if(track.pattern[kind].includes(step)){const feel=A.humanize(kind,nextStep,track.domain);A.hit(kind,t,feel.velocity,feel);}
   nextStep++;
  }
 }
