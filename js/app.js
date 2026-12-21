@@ -51,9 +51,8 @@ function renderDiscover(){
   const img=document.createElement('img');img.className='domain-favicon';img.alt='';img.width=20;img.height=20;img.loading='lazy';
   if(!global)img.src=FALLBACK_ICON;else favicon(img,domain);
   const name=document.createElement('span');name.textContent=domain;
-  const meta=document.createElement('span');meta.className='discover-meta';meta.textContent=isNew?ago(createdAt):Number.isSafeInteger(plays)?rankFormat(plays):'—';meta.title=isNew?'Time since first play': 'Total plays';
-  const play=document.createElement('span');play.className='discover-play';play.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="5" height="8" rx="2"/><rect x="16" y="12" width="5" height="8" rx="2"/></svg>';play.setAttribute('aria-hidden','true');
-  btn.append(img,name,meta,play);btn.addEventListener('click',()=>playDomain(domain));list.append(btn);
+  const meta=document.createElement('span');meta.className='discover-meta';meta.textContent=isNew?ago(createdAt):Number.isSafeInteger(plays)?rankFormat(plays)+(plays===1?' play':' plays'):'—';meta.title=isNew?'Time since first play': 'Total plays';
+  btn.append(img,name,meta);btn.addEventListener('click',()=>playDomain(domain));list.append(btn);
  }
 }
 async function selectDiscover(name){
