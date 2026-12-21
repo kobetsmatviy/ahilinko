@@ -11,11 +11,11 @@ python3 -m http.server 8000
 Open http://localhost:8000. Audio requires a user gesture.
 
 - Space = kick, A = snare, W = hi-hat, D = crash (physical key positions, independent of keyboard language). The drums also respond to pointer/touch input.
-- Generate starts playback; Listen toggles the loop.
+- Play starts playback; Listen toggles the loop. The domain input suggests example domains and locally saved recent searches.
 - Play challenge is guided step-by-step across two bars. The highlighted step waits until every required instrument has been hit, in any order; empty steps are skipped. Wrong hits reduce hit accuracy but never advance the step. Accuracy measures correct input, not rhythmic timing.
 - Personal bests are stored locally in your browser.
 - Shared links encode the domain and, after a completed challenge, the unverified self-reported score and accuracy. No account or verified leaderboard.
-- No live SEO metrics, remote requests, accounts or APIs. All patterns and audio are generated in the browser.
+- No live SEO metrics, accounts or paid APIs. All patterns and audio are generated in the browser. Favicon images use Google's public favicon service (with a local fallback); example and played domain names are sent to that service, but typed drafts are not.
 - No third-party samples or dependencies.
 
 ## Deploy
