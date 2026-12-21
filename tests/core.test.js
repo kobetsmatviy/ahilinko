@@ -43,17 +43,22 @@ const every=new GuidedChallenge(t.pattern);while(!every.finished)for(const kind 
 assert.equal(every.stats().accuracy,100);
 console.log('Core tests passed: domain normalization, determinism, diversity, patterns, timed and guided scoring.');
 
-// Sound profiles are deterministic, orthogonal creative bands; absent data is never treated as weak.
+// Current profiles use one PageRank band; legacy shared links remain reproducible.
 const graph=(p,h)=>({status:'ok',latest:{pageRank:p,harmonicRank:h}});
-assert.equal(G.soundFromData(graph(100000,10000000)),'graph-v1-31');
-assert.equal(G.soundFromData(graph(100001,10000001)),'graph-v1-20');
+assert.equal(G.soundFromData(graph(100000,10000000)),'pr-v1-3');
+assert.equal(G.soundFromData(graph(100001,10000001)),'pr-v1-2');
 assert.equal(G.soundFromData(graph(0,1)),G.NAME_SOUND);
-for(const data of [null,{status:'not_found'},{status:'unavailable'}])assert.equal(G.soundFromData(data),G.NAME_SOUND);
+assert.equal(G.soundFromData({status:'not_found'}),G.UNRANKED_SOUND);
+assert.equal(G.soundFromData({status:'ok',latest:{pageRank:123}}),'pr-v1-3');
+assert.equal(G.soundFromData(graph(100000,1)),G.soundFromData(graph(100000,99999999)));
+for(const data of [null,{status:'unavailable'}])assert.equal(G.soundFromData(data),G.NAME_SOUND);
 assert.equal(G.validSound('graph-v1-99'),false);
 assert.deepEqual(G.generate('example.com','invalid'),G.generate('example.com'));
 const count=t=>t.pattern.reduce((n,b)=>n+Object.values(b).reduce((m,notes)=>m+notes.length,0),0);
 for(const name of ['google.com','ahrefs.com','eproves.com','drummersurvival.com',...tracks.slice(0,100).map(t=>t.domain)]){
- const minimal=G.generate(name,'graph-v1-00'),heavy=G.generate(name,'graph-v1-33');
+ const minimal=G.generate(name,'pr-v1-0'),heavy=G.generate(name,'pr-v1-3'),unranked=G.generate(name,G.UNRANKED_SOUND);
+ assert.ok(count(unranked)<count(minimal));assert.deepEqual(unranked,G.generate(name,G.UNRANKED_SOUND));
+ for(let n=0;n<3;n++)assert.ok(count(G.generate(name,'pr-v1-'+(n+1)))>=count(G.generate(name,'pr-v1-'+n)));
  assert.ok(count(heavy)>count(minimal)+20);assert.ok(heavy.bpm>=minimal.bpm);assert.equal(heavy.style,minimal.style);
  for(let power=0;power<4;power++)for(let texture=0;texture<4;texture++){
   const sound='graph-v1-'+power+texture,t=G.generate(name,sound);
@@ -64,4 +69,4 @@ for(const name of ['google.com','ahrefs.com','eproves.com','drummersurvival.com'
   if(texture<3)assert.ok(count(G.generate(name,'graph-v1-'+power+(texture+1)))>=count(t));
  }
 }
-console.log('Graph music tests passed: 16 reproducible sound profiles, monotonic rhythm density, valid beats and missing-data fallback.');
+console.log('Graph music tests passed: four PageRank tiers, sparse unranked domains, exact legacy profiles, monotonic rhythm density and error fallback.');

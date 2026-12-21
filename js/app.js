@@ -86,21 +86,22 @@ function formatPeriod(period){const [year,month]=period.split('_');return month.
 function renderDomainData(data){
  const status=$('domainDataStatus'),detail=$('domainDataDetail'),button=$('checkDomainData');
  if(!status||!detail||!button)return;
- latestData=data?.status==='ok'?data:null;renderSoundAction();
+ latestData=['ok','not_found'].includes(data?.status)?data:null;renderSoundAction();
  button.disabled=false;$('rankStats').hidden=true;$('rankHistory').hidden=true;$('rankHistoryList').replaceChildren();
- if(!data){status.textContent='Check a domain for link-graph ranks.';detail.textContent='Lookup sends the domain name to the external rank service.';return;}
- if(data.status==='loading'){status.textContent='Checking link-graph ranks…';detail.textContent=soundLocked?'Your current beat stays unchanged.':'Preparing a graph-based beat when data is available.';button.disabled=true;return;}
+ if(!data){status.textContent='Check a domain’s PageRank.';detail.textContent='Lookup sends the domain name to the external rank service.';return;}
+ if(data.status==='loading'){status.textContent='Checking PageRank…';detail.textContent=soundLocked?'Your current beat stays unchanged.':'Generating a beat from PageRank.';button.disabled=true;return;}
  if(data.status==='ok'){
-  status.textContent='Link-graph ranks';
-  $('rankStats').hidden=false;$('pageRank').textContent='#'+rankFormat(data.latest.pageRank);$('centralityRank').textContent='#'+rankFormat(data.latest.harmonicRank);
+  status.textContent='PageRank found';
+  $('rankStats').hidden=false;$('pageRank').textContent='#'+rankFormat(data.latest.pageRank);
   const points=[...(data.history||[])].filter(p=>p.period!==data.latest.period);points.push(data.latest);
   const recent=points.slice(-5).reverse();$('rankHistory').hidden=recent.length<2;
   for(const p of recent){const li=document.createElement('li'),period=document.createElement('span'),rank=document.createElement('strong');period.textContent=formatPeriod(p.period);rank.textContent='#'+rankFormat(p.pageRank);li.append(period,rank);$('rankHistoryList').append(li);}
   detail.textContent=(data.matchedDomain!==data.domain?'Data for '+data.matchedDomain+' · ':'')+'As of '+formatPeriod(data.latest.period)+(data.latest.period!==data.indexPeriod?' (index '+formatPeriod(data.indexPeriod)+')':'')+' · '+data.history.length+' releases'+(data.stale?' · expired cache':data.cache?' · cached':'');
   return;
  }
- status.textContent=data.status==='not_found'?'Not in the rank index':data.reason==='non_public'?'No public-domain lookup':'Rank service unavailable';
- detail.textContent=data.status==='not_found'?'No coverage does not mean zero links. The domain still has a beat.':data.reason==='non_public'?'Local or reserved domains are not sent to the rank service.':'The domain still has a beat. Try again later.';
+ if(data.status==='not_found'){$('rankStats').hidden=false;$('pageRank').textContent='Unranked';}
+ status.textContent=data.status==='not_found'?'Not in the PageRank index':data.reason==='non_public'?'No public-domain lookup':'Rank service unavailable';
+ detail.textContent=data.status==='not_found'?'Unranked domains get the weakest beat in the game. This does not prove zero backlinks.':data.reason==='non_public'?'Local or reserved domains are not sent to the rank service.':'The domain still has a beat. Try again later.';
 }
 function resetDomainData(){
  domainDataToken++;if(!D||!track){renderDomainData(null);return;}
@@ -155,10 +156,10 @@ function renderSoundAction(){
 }
 function renderSound(){
  const p=track.profile;
- $('beatProfile').textContent=p?'GRAPH BEAT · '+p.label.toUpperCase()+' / '+p.textureLabel.toUpperCase():'NAME BEAT';
- $('beatProfile').title=p?'PageRank shapes kick intensity and tempo; centrality shapes hi-hats and cymbals. '+(sharedSound?'Shared sound profile, not a live rank claim.':'Based on the graph rank bands at generation.'):'Generated from the domain name. No graph data used in this beat.';
+ $('beatProfile').textContent=p?(p.legacy?'LEGACY BEAT':'PAGERANK BEAT')+' · '+p.label.toUpperCase():'NAME BEAT';
+ $('beatProfile').title=p?(p.legacy?'Original shared sound profile.':p.unranked?'Not in the PageRank index; minimal game beat.':'PageRank shapes rhythm density, fills and tempo.')+' '+(sharedSound?'Shared sound profile, not a live rank claim.':''):'Generated from the domain name. No graph data used in this beat.';
  $('beatProfile').classList.toggle('graph-beat',Boolean(p));
- $('soundDetail').textContent=p?(sharedSound?'Shared profile · ':'Graph profile · ')+p.label+' kick / '+p.textureLabel.toLowerCase()+' cymbals.':'Domain-name rhythm'+(soundLocked?' · no graph profile applied.':' · graph profile loads on Play.');
+ $('soundDetail').textContent=p?(sharedSound?'Shared profile · ':'PageRank profile · ')+p.label+' rhythm.':'Domain-name rhythm'+(soundLocked?' · PageRank unavailable or not applied.':' · PageRank profile loads on Play.');
  renderSoundAction();$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const small=document.createElement('small');small.textContent='BPM';$('bpmLabel').append(small);
 }
 function applySound(sound){
@@ -262,7 +263,7 @@ $('randomDomain').addEventListener('click',()=>{const options=recommended.filter
 $('checkDomainData')?.addEventListener('click',lookupDomainData);
 $('useGraphBeat').addEventListener('click',()=>{
  const sound=G.soundFromData(latestData);if(sound===G.NAME_SOUND||sound===track.sound)return;
- stop('Graph beat ready');soundLocked=true;sharedSound=false;applySound(sound);$('incomingChallenge').hidden=true;
+ stop('PageRank beat ready');soundLocked=true;sharedSound=false;applySound(sound);$('incomingChallenge').hidden=true;
  const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.set('sound',sound);for(const key of ['mode','score','acc'])url.searchParams.delete(key);
  try{history.replaceState(null,'',url);}catch{}
 });

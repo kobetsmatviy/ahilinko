@@ -14,10 +14,11 @@ const fetchImpl=async(url,opts)=>{
  const client=D.createClient({fetchImpl,storage,now:()=>now});
  assert.equal(client.peek('google.com'),null);
  const [a,b]=await Promise.all([client.lookup('https://google.com/path?private=x'),client.lookup('google.com')]);
- assert.equal(count,1);assert.equal(a.latest.pageRank,2);assert.equal(a.latest.harmonicRank,3);assert.equal(a.history.length,2);assert.deepEqual(a,b);
+ assert.equal(count,1);assert.equal(a.latest.pageRank,2);assert.equal(a.latest.harmonicRank,undefined);assert.equal(a.history.length,2);assert.deepEqual(a,b);
  assert.equal((await client.lookup('google.com')).cache,true);assert.equal(count,1);
  const fresh=D.createClient({fetchImpl,storage,now:()=>now});
  assert.equal(fresh.peek('google.com').latest.pageRank,2);assert.equal((await fresh.lookup('google.com')).cache,true);assert.equal(count,1);
+ const onlyPageRank=JSON.parse(JSON.stringify(response));delete onlyPageRank.results[0].latest.hc_rank;assert.equal(D.parseResponse('google.com',onlyPageRank).latest.pageRank,2);
  const sub=await client.lookup('docs.google.com');assert.equal(sub.matchedDomain,'google.com');assert.equal(sub.domain,'docs.google.com');
  const absent=await client.lookup('ahilinko.com');assert.equal(absent.status,'not_found');assert.equal(absent.latest,undefined);assert.equal((await client.lookup('ahilinko.com')).cache,true);
  const before=count;assert.equal((await client.lookup('private.internal')).reason,'non_public');assert.equal((await client.lookup('192.168.1.1')).reason,'non_public');assert.equal(count,before);

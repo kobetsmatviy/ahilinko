@@ -4,33 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101113">
-<meta name="description" content="Turn your website into a drum beat. Listen, play along and challenge your friends.">
-<meta property="og:title" content="Ahilinko — Every domain has a beat">
-<meta property="og:description" content="What does your website sound like? Generate its original drum groove and play it.">
-<title>Ahilinko — Every domain has a beat</title>
+<meta name="description" content="Play drums online for free with your keyboard or touch. Turn any website domain into a unique drum beat based on PageRank and challenge your friends.">
+<meta property="og:title" content="Online Drum Game – Play Drums Online | Ahilinko">
+<meta property="og:description" content="What does your website sound like? Play a free online drum game with beats shaped by domain names and PageRank.">
+<title>Online Drum Game – Play Drums Online | Ahilinko</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=8">
-<script defer src="js/generator.js?v=5"></script>
+<link rel="stylesheet" href="css/style.css?v=9">
+<script defer src="js/generator.js?v=6"></script>
 <script defer src="js/samples.js?v=3"></script>
 <script defer src="js/audio.js?v=5"></script>
 <script defer src="js/game.js?v=4"></script>
-<script defer src="js/domain-data.js?v=1"></script>
-<script defer src="js/app.js?v=8"></script>
+<script defer src="js/domain-data.js?v=2"></script>
+<script defer src="js/app.js?v=9"></script>
 </head>
 <body>
 <header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition" id="audioKit" role="status" title="Audio engine">AUDIO · READY</span></div></header>
 <main>
 <section class="intro">
-<p class="eyebrow">THE SOUND OF THE INTERNET</p>
-<h1>Every domain<br><em>has a beat.</em></h1>
-<p class="sub">Type a domain. Hear its groove. Try to play it yourself.</p>
+<h1>Online drum game<br><em>Every domain has a beat.</em></h1>
+<p class="sub">Play virtual drums with your keyboard or touch. Enter any domain to hear its beat.</p>
 <div class="domain-search"><form id="domainForm" class="domain-form"><label class="sr-only" for="domain">Website domain</label><img id="searchFavicon" class="domain-favicon domain-icon" src="assets/favicon.svg" alt="" width="24" height="24"><input id="domain" type="text" placeholder="yourdomain.com" value="ahilinko.com" maxlength="300" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" role="combobox" aria-autocomplete="list" aria-controls="domainSuggestions" aria-expanded="false" required><button type="submit" id="domainPlay" class="primary generate" aria-pressed="false"><svg class="button-icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.3v13.4L19 12z"/></svg><svg class="button-icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span id="domainPlayText">Play</span></button></form><div id="domainSuggestions" role="listbox" aria-label="Suggested domains" class="domain-suggestions" hidden></div></div>
 <p id="domainError" class="error" role="alert" hidden></p>
 <div class="quick" aria-label="Example domains"><button type="button" data-domain="drummersurvival.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="drummersurvival.com" loading="lazy">drummersurvival.com</button><button type="button" data-domain="alexakhilova.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="alexakhilova.com" loading="lazy">alexakhilova.com</button><button type="button" data-domain="seobaza.com.ua"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="seobaza.com.ua" loading="lazy">seobaza.com.ua</button><button type="button" data-domain="eproves.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="eproves.com" loading="lazy">eproves.com</button><button type="button" data-domain="corydo.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="corydo.com" loading="lazy">corydo.com</button><button type="button" data-domain="motsac.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="motsac.com" loading="lazy">motsac.com</button><button type="button" data-domain="whatsuits.me"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="whatsuits.me" loading="lazy">whatsuits.me</button><button type="button" data-domain="google.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="google.com" loading="lazy">google.com</button><button type="button" data-domain="ahrefs.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="ahrefs.com" loading="lazy">ahrefs.com</button></div>
 </section>
 <div class="workspace-grid">
 <section class="studio" aria-label="Drum studio">
-<div class="studio-heading"><div><div class="tiny studio-kicker"><span>NOW PLAYING</span><span id="beatProfile" class="beat-profile">NAME BEAT</span></div><div class="track-domain"><img id="trackFavicon" class="domain-favicon" src="assets/favicon.svg" alt="" width="24" height="24"><h2 id="trackDomain">ahilinko.com</h2></div></div><div class="track-meta"><span id="styleName">ROCK</span><strong id="bpmLabel">120 <small>BPM</small></strong></div></div>
+<div class="studio-heading"><div><div class="tiny studio-kicker"><span>NOW PLAYING</span><span id="beatProfile" class="beat-profile">NAME BEAT</span></div><div class="track-domain"><img id="trackFavicon" class="domain-favicon" src="assets/favicon.svg" alt="" width="24" height="24"><h2><span class="sr-only">Virtual drum kit for </span><span id="trackDomain">ahilinko.com</span></h2></div></div><div class="track-meta"><span id="styleName">ROCK</span><strong id="bpmLabel">120 <small>BPM</small></strong></div></div>
 <div class="stage" aria-label="Playable virtual drum kit">
 <div class="stage-light"></div><div class="stage-floor"></div>
 <div id="kit" class="kit">
@@ -43,7 +42,7 @@
 </div>
 <div class="stage-status" id="stageStatus" role="status">Ready to play</div>
 </div>
-<div class="sequencer"><div class="sequence-head"><span class="tiny">THE GROOVE</span><span class="tiny" id="barLabel">BAR 1 / 4 · 4/4</span></div><div class="bar-nav" role="group" aria-label="Preview a bar"><button type="button" data-bar="0" aria-pressed="true">1</button><button type="button" data-bar="1" aria-pressed="false">2</button><button type="button" data-bar="2" aria-pressed="false">3</button><button type="button" data-bar="3" aria-pressed="false" title="Closing fill">4 <span>FILL</span></button></div><div id="steps" class="steps" aria-label="Rhythm pattern"></div></div>
+<div class="sequencer"><div class="sequence-head"><h3 class="tiny groove-heading">DRUM RHYTHM</h3><span class="tiny" id="barLabel">BAR 1 / 4 · 4/4</span></div><div class="bar-nav" role="group" aria-label="Preview a bar"><button type="button" data-bar="0" aria-pressed="true">1</button><button type="button" data-bar="1" aria-pressed="false">2</button><button type="button" data-bar="2" aria-pressed="false">3</button><button type="button" data-bar="3" aria-pressed="false" title="Closing fill">4 <span>FILL</span></button></div><div id="steps" class="steps" aria-label="Rhythm pattern"></div></div>
 <div class="transport">
 <button type="button" id="listen" class="primary transport-btn"><svg class="button-icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.3v13.4L19 12z"/></svg><svg class="button-icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span id="listenText">Listen</span></button>
 <button type="button" id="play" class="secondary transport-btn"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12a4 4 0 0 1 3.9 3.3l.8 4.5a2.5 2.5 0 0 1-4.3 2.1L15 15H9l-3.4 2.9a2.5 2.5 0 0 1-4.3-2.1l.8-4.5A4 4 0 0 1 6 8Z"/><path d="M8 10v5m-2.5-2.5h5M16 11h.01M19 14h.01"/></svg><span id="playText">Play challenge</span></button>
@@ -55,20 +54,20 @@
 <div class="share-feedback" id="feedback" role="status"></div>
 </section>
 <aside class="side-panel analytics" aria-labelledby="analyticsHeading">
-<div class="panel-head"><h2 id="analyticsHeading">Domain insights</h2><span class="tiny">WEB GRAPH</span></div>
+<div class="panel-head"><h2 id="analyticsHeading">Domain PageRank</h2></div>
 <div class="insight-domain" id="insightDomain">ahilinko.com</div>
 <div class="rank-stats" id="rankStats" hidden>
-<dl><div><dt title="Position in Common Crawl’s link graph">PageRank</dt><dd id="pageRank">—</dd></div><div><dt title="Harmonic centrality position in the link graph">Centrality</dt><dd id="centralityRank">—</dd></div></dl>
-<p class="panel-note">Lower rank is higher. These are positions, not link counts.</p>
+<dl><div><dt title="Position in Common Crawl’s link graph">PageRank</dt><dd id="pageRank">—</dd></div></dl>
+<p class="panel-note">Lower rank means a higher position in the index, not a link count.</p>
 </div>
-<div class="insight-state"><div id="domainDataStatus" role="status">Check a domain for link-graph ranks.</div><div id="domainDataDetail" class="domain-data-detail">Lookup sends the domain name to the external rank service.</div></div>
-<p id="soundDetail" class="sound-detail">Domain-name rhythm · graph profile loads on Play.</p>
-<button id="checkDomainData" type="button" class="secondary domain-data-check">Check data</button><button id="useGraphBeat" type="button" class="primary graph-action" hidden>Use latest graph beat</button>
+<div class="insight-state"><div id="domainDataStatus" role="status">Check a domain’s PageRank.</div><div id="domainDataDetail" class="domain-data-detail">Lookup sends the domain name to the external rank service.</div></div>
+<p id="soundDetail" class="sound-detail">Domain-name rhythm · PageRank profile loads on Play.</p>
+<button id="checkDomainData" type="button" class="secondary domain-data-check">Check data</button><button id="useGraphBeat" type="button" class="primary graph-action" hidden>Use latest PageRank beat</button>
 <div class="rank-history" id="rankHistory" hidden><h3>PageRank history</h3><ol id="rankHistoryList"></ol></div>
 <a class="panel-source" href="https://webgraph.metehan.ai/" target="_blank" rel="noopener noreferrer">Source: Common Crawl web graph ↗</a>
 </aside>
 <aside class="side-panel discover" aria-labelledby="discoverHeading">
-<div class="panel-head"><h2 id="discoverHeading">Discover</h2><button type="button" class="shuffle" id="randomDomain" title="Play a random recommended domain">Shuffle ↗</button></div>
+<div class="panel-head"><h2 id="discoverHeading">Discover domain beats</h2><button type="button" class="shuffle" id="randomDomain" title="Play a random recommended domain">Shuffle ↗</button></div>
 <div class="discover-tabs" role="group" aria-label="Discover domains"><button type="button" id="discoverRecommended" aria-pressed="true">Recommended</button><button type="button" id="discoverRecent" aria-pressed="false">Recent</button></div>
 <div id="discoverList" class="discover-list"></div>
 <p id="discoverEmpty" class="panel-note" hidden>No domains played yet. Start a beat to build your history.</p>
@@ -76,6 +75,6 @@
 </aside>
 </div>
 </main>
-<footer><span>Original beats from domain names and optional web graph ranks. Favicons by Google. Drums: <a href="https://oramics.github.io/sampled/DRUMS/pearl-master-studio/">enoe</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Domain data: <a href="https://webgraph.metehan.ai/">Common Crawl web graph, via webgraph.metehan.ai</a>.</span><span><a href="https://madebykobets.com/">Made by Kobets</a></span></footer>
+<footer><span>Original beats from domain names and optional PageRank data. Favicons by Google. Drums: <a href="https://oramics.github.io/sampled/DRUMS/pearl-master-studio/">enoe</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Domain data: <a href="https://webgraph.metehan.ai/">Common Crawl web graph, via webgraph.metehan.ai</a>.</span><span><a href="https://madebykobets.com/">Made by Kobets</a></span></footer>
 </body>
 </html>

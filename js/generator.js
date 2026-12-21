@@ -26,21 +26,24 @@ const styles=[
 ];
 const choose=(random,items)=>items[Math.floor(random()*items.length)];
 const clean=hits=>[...new Set(hits)].sort((a,b)=>a-b);
-const NAME_SOUND='name-v2';
-function validSound(value){return value===NAME_SOUND||typeof value==='string'&&/^graph-v1-[0-3][0-3]$/.test(value);}
+const NAME_SOUND='name-v2',UNRANKED_SOUND='pr-v1-unranked';
+function validSound(value){return value===NAME_SOUND||typeof value==='string'&&/^(?:graph-v1-[0-3][0-3]|pr-v1-(?:[0-3]|unranked))$/.test(value);}
 function rankBand(rank){return rank<=100000?3:rank<=1000000?2:rank<=10000000?1:0;}
 function soundFromData(data){
- const p=data?.latest?.pageRank,h=data?.latest?.harmonicRank;
- return data?.status==='ok'&&[p,h].every(v=>Number.isSafeInteger(v)&&v>0)?'graph-v1-'+rankBand(p)+rankBand(h):NAME_SOUND;
+ const p=data?.latest?.pageRank;
+ if(data?.status==='not_found')return UNRANKED_SOUND;
+ return data?.status==='ok'&&Number.isSafeInteger(p)&&p>0?'pr-v1-'+rankBand(p):NAME_SOUND;
 }
 function soundProfile(sound){
  if(!validSound(sound)||sound===NAME_SOUND)return null;
- const power=Number(sound.at(-2)),texture=Number(sound.at(-1));
- return {power,texture,label:['Minimal','Steady','Driving','Heavy'][power],textureLabel:['Sparse','Open','Layered','Busy'][texture]};
+ if(sound===UNRANKED_SOUND)return {power:0,texture:0,label:'Unranked',unranked:true};
+ const legacy=sound.startsWith('graph-v1-'),power=Number(legacy?sound.at(-2):sound.at(-1)),texture=legacy?Number(sound.at(-1)):power;
+ return {power,texture,label:['Minimal','Steady','Driving','Heavy'][power],legacy};
 }
 function applyGraph(pattern,profile,seed){
  const {power,texture}=profile,random=rng(hash(seed+':graph-v1'));
  return pattern.map((bar,i)=>{
+  if(profile.unranked)return {hat:[0,choose(random,[6,8,10])],snare:i===3?[4,12,15]:[4,12],kick:[i===2?choose(random,[0,2,8]):0],crash:i===0?[0]:[]};
   // The base style and backbeat remain recognizable. Add ordered layers as rank bands rise.
   const kick=[0,bar.kick.includes(8)?8:bar.kick.find(n=>n>=6)??8],snare=[4,12],hat=[0,4,8,12],crash=i===0?[0]:[];
   const kickExtras=bar.kick.filter(n=>!kick.includes(n));
@@ -82,11 +85,11 @@ function generate(value,sound=NAME_SOUND){
   if(!validSound(sound))sound=NAME_SOUND;
  const profile=soundProfile(sound),finalPattern=profile?applyGraph(pattern,profile,seed):pattern;
  const tempo=profile?Math.max(72,Math.min(190,bpm+(profile.power-1)*5)):bpm;
- return {domain,seed,bpm:tempo,style:style.name,pattern:finalPattern,bars:finalPattern.length,swing:style.swing||0,version:profile?3:2,sound,profile};
+ return {domain,seed,bpm:tempo,style:style.name,pattern:finalPattern,bars:finalPattern.length,swing:style.swing||0,version:profile?(profile.legacy?3:4):2,sound,profile};
 }
 // Delay the offbeat eighth notes in swung styles; bar boundaries remain exact.
 function stepOffset(track,step){return step+(step%4===2?(track.swing||0):0);}
 function currentStep(track,elapsedSteps){if(elapsedSteps<0)return -1;const step=Math.floor(elapsedSteps+1e-7);return stepOffset(track,step)>elapsedSteps+1e-7?step-1:step;}
-root.AhilinkoGenerator={normalize,hash,generate,instruments,stepOffset,currentStep,NAME_SOUND,validSound,soundFromData,soundProfile};
+root.AhilinkoGenerator={normalize,hash,generate,instruments,stepOffset,currentStep,NAME_SOUND,UNRANKED_SOUND,validSound,soundFromData,soundProfile};
 if(typeof module!=='undefined')module.exports=root.AhilinkoGenerator;
 })(typeof window!=='undefined'?window:globalThis);

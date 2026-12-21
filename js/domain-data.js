@@ -3,7 +3,7 @@
 'use strict';
 const SOURCE='Common Crawl web graph, via webgraph.metehan.ai';
 const ENDPOINT='https://webgraph.metehan.ai/api/check';
-const CACHE_KEY='ahilinko:domain-data:v1';
+const CACHE_KEY='ahilinko:domain-data:v2';
 const TTL=24*60*60*1000, ERROR_TTL=60000, MAX_CACHE=100;
 const validRank=n=>Number.isSafeInteger(n)&&n>0;
 const validPeriod=p=>typeof p==='string'&&/^\d{4}_[a-z]{3,6}$/.test(p);
@@ -15,8 +15,8 @@ function publicDomain(domain){
  return !/^\d+(?:\.\d+){3}$/.test(domain)&&!/(?:^|\.)(?:local|localhost|internal|invalid|test|example|lan|home|onion)$/.test(domain);
 }
 function point(period,value){
- if(!validPeriod(period)||!value||!validRank(value.pr_rank)||!validRank(value.hc_rank))return null;
- return {period,pageRank:value.pr_rank,harmonicRank:value.hc_rank,hosts:Number.isSafeInteger(value.hosts)&&value.hosts>=0?value.hosts:null};
+ if(!validPeriod(period)||!value||!validRank(value.pr_rank))return null;
+ return {period,pageRank:value.pr_rank,hosts:Number.isSafeInteger(value.hosts)&&value.hosts>=0?value.hosts:null};
 }
 function parseResponse(domain,payload){
  if(!payload||!Array.isArray(payload.results)||!Array.isArray(payload.not_found)||!validPeriod(payload.latest_period))throw Error('Unexpected domain data response');
@@ -46,7 +46,7 @@ function createClient(options={}){
   const saved=JSON.parse(storage?.getItem(CACHE_KEY)||'[]');
   if(Array.isArray(saved))for(const item of saved.slice(-MAX_CACHE)){
    if(item&&typeof item.domain==='string'&&Number.isFinite(item.savedAt)&&item.savedAt<=now()&&['ok','not_found'].includes(item.status)&&
-      (item.status==='not_found'||point(item.latest?.period,{pr_rank:item.latest?.pageRank,hc_rank:item.latest?.harmonicRank,hosts:item.latest?.hosts})))records.set(item.domain,item);
+      (item.status==='not_found'||point(item.latest?.period,{pr_rank:item.latest?.pageRank,hosts:item.latest?.hosts})))records.set(item.domain,item);
   }
  }catch{}
  const unavailable=(domain,reason)=>({domain,status:'unavailable',source:SOURCE,reason});
