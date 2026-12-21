@@ -25,7 +25,7 @@ const mockDB={prepare(sql){return {sql,bind(...args){this.args=args;return this;
 }};
 const response=await worker.fetch(new Request('https://worker.example.com/stats'),{DB:mockDB});
 assert.equal(response.status,200);
-assert.deepEqual(await response.json(),{domains:2,players:3,totalPlays:7,countries:2,activePlayers:1,topPlayers:[{country:'UA',plays:4,domains:2,isSelf:false},{country:'US',plays:3,domains:1,isSelf:false}]});
+assert.deepEqual(await response.json(),{domains:2,players:3,totalPlays:7,countries:2,activePlayers:1,topPlayers:[{country:'UA',plays:4,domains:2,isSelf:false,details:{}},{country:'US',plays:3,domains:1,isSelf:false,details:{}}]});
 console.log('Global stats API response passed.');
 
 for(const [mode,expected] of [['recent','last_play_at DESC'],['popular','total_plays DESC'],['new','created_at DESC']]){
@@ -41,9 +41,9 @@ Object.defineProperty(sample,'cf',{value:{city:'Kyiv',region:'Kyiv',timezone:'Eu
 assert.deepEqual(playDetails(sample),['Kyiv','Kyiv','Europe/Kyiv','Example Network','Mobile','Android','Chrome','uk']);
 const ownID='12345678-1234-1234-1234-123456789012';
 const selfDB={prepare(sql){return {sql,bind(...args){this.args=args;return this;},async first(){assert.equal(this.args[0],ownID);return {device_type:'Desktop',provider:'Example Network'};}};},async batch(){
- return [{results:[{domains:2,players:2,total_plays:3,countries:1}]},{results:[{n:2}]},{results:[{device:ownID,country:'UA',plays:2},{device:'other',country:'UA',plays:1}]}];
+ return [{results:[{domains:2,players:2,total_plays:3,countries:1}]},{results:[{n:2}]},{results:[{device:ownID,country:'UA',plays:2,provider:'Example Network',device_type:'Desktop'},{device:'other',country:'UA',plays:1,provider:'Other Network',device_type:'Mobile'}]}];
 }};
 const own=await worker.fetch(new Request('https://worker.example.com/stats',{method:'POST',headers:{Origin:'https://kobetsmatviy.github.io','Content-Type':'application/json'},body:JSON.stringify({device:ownID})}),{DB:selfDB});
-const result=await own.json();assert.equal(result.topPlayers[0].isSelf,true);assert.equal(result.topPlayers[0].details.provider,'Example Network');assert.equal(result.topPlayers[1].isSelf,false);assert.equal(result.topPlayers[1].details,undefined);assert.ok(!JSON.stringify(result).includes(ownID));
-const publicStats=await worker.fetch(new Request('https://worker.example.com/stats'),{DB:selfDB});assert.ok((await publicStats.json()).topPlayers.every(p=>!p.isSelf&&!p.details&&!p.device));
-console.log('Private browser metadata and public anonymous leaderboard passed.');
+const result=await own.json();assert.equal(result.topPlayers[0].isSelf,true);assert.equal(result.topPlayers[0].details.provider,'Example Network');assert.equal(result.topPlayers[1].isSelf,false);assert.equal(result.topPlayers[1].details.provider,'Other Network');assert.ok(!JSON.stringify(result).includes(ownID));
+const publicStats=await worker.fetch(new Request('https://worker.example.com/stats'),{DB:selfDB});assert.ok((await publicStats.json()).topPlayers.every(p=>!p.isSelf&&p.details&&!p.device));
+console.log('Per-player coarse metadata and anonymous leaderboard passed.');

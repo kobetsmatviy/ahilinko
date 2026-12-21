@@ -36,14 +36,14 @@ export function playDetails(req){
  const language=(req.headers.get('Accept-Language')||'').match(/^[a-z]{2,3}(?=[-,;\s]|$)/i)?.[0].toLowerCase()||null;
  return [clean(cf.city),clean(cf.region),clean(cf.timezone),clean(cf.asOrganization),device,os,browser,language];
 }
-// Only gameplay totals and approximate location are public. Never return the device ID.
+// Public per-player gameplay and coarse metadata. Never return the device ID or raw headers.
 export const TOP_PLAYERS_SQL=`WITH ranked AS (
  SELECT p.device,count(*) AS plays,count(DISTINCT p.domain) AS domains,
  sum(p.kind='listen') AS listens,sum(p.kind='challenge') AS challenges,count(c.play_id) AS completed
  FROM plays p LEFT JOIN challenge_completions c ON c.play_id=p.id
  GROUP BY p.device ORDER BY plays DESC,p.device ASC LIMIT 10
  )
- SELECT r.device,r.plays,r.domains,r.listens,r.challenges,r.completed,p.country,d.city
+ SELECT r.device,r.plays,r.domains,r.listens,r.challenges,r.completed,p.country,d.city,d.region,d.timezone,d.provider,d.device_type,d.os,d.browser,d.language
  FROM ranked r JOIN plays p ON p.id=(SELECT id FROM plays WHERE device=r.device ORDER BY started_at DESC,id DESC LIMIT 1)
  LEFT JOIN play_details d ON d.play_id=p.id ORDER BY r.plays DESC,r.device ASC`;
 function json(body,status,cors){return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...cors}});}
@@ -70,13 +70,7 @@ export default {async fetch(req,env){
     DB.prepare(TOP_PLAYERS_SQL)
    ]);
    const totals=results[0].results[0];if(!totals)return send({error:'Stats not initialized'},503);
-   const topPlayers=results[2].results.map(({device,...row})=>({...row,isSelf:device===self}));
-   // The browser's existing random ID is a bearer credential for its own technical details only.
-   if(self){
-    const own=topPlayers.find(row=>row.isSelf);
-    if(own)own.details=await DB.prepare(`SELECT d.region,d.timezone,d.provider,d.device_type,d.os,d.browser,d.language
-     FROM plays p JOIN play_details d ON d.play_id=p.id WHERE p.device=? ORDER BY p.started_at DESC,p.id DESC LIMIT 1`).bind(self).first();
-   }
+   const topPlayers=results[2].results.map(({device,region,timezone,provider,device_type,os,browser,language,...row})=>({...row,isSelf:device===self,details:{region,timezone,provider,device_type,os,browser,language}}));
    return send({domains:totals.domains,players:totals.players,totalPlays:totals.total_plays,countries:totals.countries,activePlayers:results[1].results[0].n,topPlayers});
   }
   if(req.method==='GET'&&url.pathname==='/domain'){

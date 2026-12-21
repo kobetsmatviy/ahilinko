@@ -31,10 +31,10 @@ db.executescript(migration); db.executescript(migration)
 assert db.execute('SELECT domains,players,total_plays,countries FROM global_totals').fetchone()==(3,4,8,2)
 db.execute("INSERT INTO play_details(play_id,city,device_type) VALUES('e','Kyiv','Desktop'),('g','Kyiv','Desktop'),('f','Boston','Mobile')")
 sql=(Path(__file__).resolve().parent.parent/'worker/index.mjs').read_text().split('export const TOP_PLAYERS_SQL=`',1)[1].split('`;',1)[0]
-rows=db.execute(sql).fetchall();assert rows[0]==('one',4,2,1,3,0,'UA','Kyiv');assert len(rows)==4
+rows=db.execute(sql).fetchall();assert rows[0][:8]==('one',4,2,1,3,0,'UA','Kyiv');assert len(rows)==4
 db.execute("INSERT INTO plays VALUES('i','google.com','five','challenge',104,'UA')")
 db.execute("INSERT INTO play_details(play_id,city,device_type) VALUES('i','Kyiv','Desktop')")
-rows=db.execute(sql).fetchall();assert any(r[0]=='five' and r[1]==1 and r[-1]=='Kyiv' for r in rows);assert len(rows)==5
+rows=db.execute(sql).fetchall();assert any(r[0]=='five' and r[1]==1 and r[7]=='Kyiv' for r in rows);assert len(rows)==5
 db.execute("INSERT OR IGNORE INTO challenge_completions VALUES('i')")
 db.execute("INSERT OR IGNORE INTO challenge_completions VALUES('i')")
 assert db.execute("SELECT count(*) FROM challenge_completions").fetchone()==(1,)

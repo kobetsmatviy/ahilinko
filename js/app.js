@@ -107,7 +107,7 @@ function playerDetails(item,popover){
  popover.replaceChildren();
  const add=(label,value)=>{const line=document.createElement('div'),key=document.createElement('span'),val=document.createElement('strong');key.textContent=label;val.textContent=value;line.append(key,val);popover.append(line);};
  add('Domains',rankFormat(item.domains));add('Plays',rankFormat(item.plays));add('Listens',rankFormat(item.listens));add('Challenges',rankFormat(item.completed)+' / '+rankFormat(item.challenges));
- if(item.isSelf&&item.details){
+ if(item.details){
   const d=item.details;const tech=[['Region',d.region],['Time zone',d.timezone],['Network',d.provider],['Device',[d.device_type,d.os,d.browser].filter(Boolean).join(' · ')],['Language',d.language]];
   for(const [label,value] of tech)if(value)add(label,value);
  }
