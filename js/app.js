@@ -97,10 +97,19 @@ function frame(){
  if(absolute!==lastVisual){lastVisual=absolute;const step=absolute<0?-1:absolute%16;visualStep(step);if(step>=0)for(const kind of G.instruments)if(track.pattern[kind].includes(step))flash(kind);}
  raf=requestAnimationFrame(frame);
 }
+async function readyAudio(){
+ const label=$('audioKit');
+ if(label&&label.textContent==='AUDIO · READY')label.textContent='AUDIO · LOADING';
+ try{
+  await A.ready();
+  const status=A.sampleStatus(),count=Object.values(status).reduce((sum,n)=>sum+n,0);
+  if(label){label.textContent=count===7?'ACOUSTIC KIT · 7/7':count===0?'SYNTH FALLBACK':'HYBRID KIT · '+count+'/7';label.title=count===7?'All seven acoustic drum samples loaded':count===0?'Acoustic samples unavailable. If opening this file directly, start a local HTTP server.':'Some acoustic samples could not be loaded';}
+ }catch(error){if(label)label.textContent='AUDIO · ERROR';throw error;}
+}
 async function start(kind){
  if(mode===kind){stop('Stopped');return;}
  stop();const token=++playToken;
- try{await A.ready();}catch(e){if(token===playToken)message(e.message||'Audio could not start.');return;}
+ try{await readyAudio();}catch(e){if(token===playToken)message(e.message||'Audio could not start.');return;}
  if(token!==playToken)return;
  mode=kind;stepDuration=60/track.bpm/4;lastVisual=-99;nextStep=0;startedAt=A.now()+.085;
  $('result').hidden=true;
@@ -109,7 +118,7 @@ async function start(kind){
  schedule();timer=setInterval(schedule,25);raf=requestAnimationFrame(frame);
 }
 async function strike(kind){
- try{await A.ready();}catch(e){message(e.message||'Audio could not start.');return;}
+ try{await readyAudio();}catch(e){message(e.message||'Audio could not start.');return;}
  A.hit(kind);flash(kind);
  if(mode==='game'&&game){const hit=game.hit(kind);renderScore();if(game.finished){finishGame();}else{renderGuided(hit.correct?'Waiting':'Try again');}}
  else if(mode==='idle')setStatus(names[kind]+' · free play');
