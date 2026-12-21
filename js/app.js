@@ -2,7 +2,7 @@
 'use strict';
 const G=window.AhilinkoGenerator,A=window.AhilinkoAudio,Game=window.AhilinkoGame;
 const $=id=>document.getElementById(id);
-const keys={d:'kick',f:'snare',j:'hat',k:'crash'};
+const keys={Space:'kick',KeyA:'snare',KeyD:'hat',KeyW:'crash'};
 const names={hat:'HAT',snare:'SNARE',kick:'KICK',crash:'CRASH'};
 const colors={hat:'var(--hat)',snare:'var(--snare)',kick:'var(--kick)',crash:'var(--crash)'};
 let track,mode='idle',timer=null,raf=null,game=null,startedAt=0,stepDuration=0,nextStep=0,lastVisual=-99,playToken=0,feedbackTimer;const flashTimers={};let cells=[];
@@ -81,7 +81,7 @@ $('listen').addEventListener('click',()=>start('listen'));$('play').addEventList
 $('volume').addEventListener('input',e=>A.setVolume(Number(e.target.value)/100));
 document.querySelectorAll('.drum').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();strike(el.dataset.instrument);});el.addEventListener('click',e=>{if(e.detail===0)strike(el.dataset.instrument);});});
 document.querySelectorAll('[data-domain]').forEach(el=>el.addEventListener('click',()=>{if(setTrack(el.dataset.domain))start('listen');}));
-document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||e.target?.isContentEditable)return;const kind=keys[e.key.toLowerCase()];if(kind){e.preventDefault();strike(kind);}});
+document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||e.target?.isContentEditable)return;const kind=keys[e.code];if(kind){e.preventDefault();strike(kind);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode!=='idle')stop('Paused · tab hidden');});
 const preset=new URLSearchParams(location.search).get('domain')||'ahilinko.com';if(!setTrack(preset,false))setTrack('ahilinko.com',false);
 const params=new URLSearchParams(location.search);const sharedScore=params.get('score'),sharedAcc=params.get('acc');if(sharedScore!==null&&/^\d{1,5}$/.test(sharedScore)&&sharedAcc!==null&&/^\d{1,3}$/.test(sharedAcc)&&Number(sharedAcc)<=100){$('incomingChallenge').hidden=false;$('incomingChallenge').textContent='Friend’s challenge · '+Number(sharedScore).toLocaleString('en-US')+' points · '+Number(sharedAcc)+'% accuracy (shared, unverified). Can you beat it?';}
