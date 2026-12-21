@@ -10,5 +10,28 @@ class Challenge{
  stats(){return {accuracy:Math.round(100*this.quality/Math.max(1,this.finishingTotal())),score:this.score,combo:this.combo,maxCombo:this.maxCombo,hitCount:this.hitCount,missed:this.missed,extra:this.extra};}
  finishingTotal(){return (this.finished?this.targets.length: Math.max(1,this.hitCount+this.missed))+this.extra;}
 }
-root.AhilinkoGame={Challenge,buildTargets};if(typeof module!=='undefined')module.exports=root.AhilinkoGame;
+// The current group waits for each required instrument, with no timing limit.
+class GuidedChallenge{
+ constructor(pattern,bars=2){
+  this.groups=[];this.targets=[];
+  for(let bar=0;bar<bars;bar++)for(let step=0;step<16;step++){
+   const hits=Object.entries(pattern).filter(([,steps])=>steps.includes(step)).map(([kind])=>({kind,used:false,bar,step}));
+   if(hits.length){this.groups.push({bar,step,hits});this.targets.push(...hits);}
+  }
+  this.position=0;this.hitCount=0;this.extra=0;this.score=0;this.combo=0;this.maxCombo=0;this.finished=this.groups.length===0;
+ }
+ current(){return this.finished?null:this.groups[this.position];}
+ pending(){return (this.current()?.hits||[]).filter(t=>!t.used).map(t=>t.kind);}
+ hit(kind){
+  if(this.finished)return {label:'Finished',correct:false};
+  const target=this.current().hits.find(t=>t.kind===kind&&!t.used);
+  if(!target){this.extra++;this.combo=0;return {label:'Try again',correct:false};}
+  target.used=true;this.hitCount++;this.combo++;this.maxCombo=Math.max(this.maxCombo,this.combo);this.score+=100+Math.min(this.combo-1,20)*2;
+  if(this.pending().length===0){this.position++;this.finished=this.position>=this.groups.length;}
+  return {label:'Correct',correct:true};
+ }
+ finish(){return this.stats();}
+ stats(){return {accuracy:Math.round(100*this.hitCount/Math.max(1,this.hitCount+this.extra)),score:this.score,combo:this.combo,maxCombo:this.maxCombo,hitCount:this.hitCount,missed:0,extra:this.extra};}
+}
+root.AhilinkoGame={Challenge,GuidedChallenge,buildTargets};if(typeof module!=='undefined')module.exports=root.AhilinkoGame;
 })(typeof window!=='undefined'?window:globalThis);
