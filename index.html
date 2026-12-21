@@ -9,7 +9,7 @@
 <meta property="og:description" content="What does your website sound like? Play a free online drum game with beats shaped by domain names.">
 <title>Online Drum Game – Play Drums Online | Ahilinko</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=14">
 <script defer src="js/generator.js?v=7"></script>
 <script defer src="js/samples.js?v=3"></script>
 <script defer src="js/audio.js?v=6"></script>
@@ -54,6 +54,13 @@
 <p id="result" class="result" aria-live="polite" hidden></p>
 <div class="share-feedback" id="feedback" role="status"></div>
 </section>
+<aside class="side-panel discover" aria-labelledby="discoverHeading">
+<div class="panel-head"><h2 id="discoverHeading">Discover domain beats</h2></div>
+<div class="discover-tabs" role="group" aria-label="Discover domains"><button type="button" id="discoverRecent" aria-pressed="true">Recent</button><button type="button" id="discoverPopular" aria-pressed="false">Popular</button></div>
+<div id="discoverList" class="discover-list"></div>
+<p id="discoverEmpty" class="panel-note" hidden>No domains played yet. Start a beat to build your history.</p>
+<p id="discoverNote" class="panel-note">Saved on this browser only.</p>
+</aside>
 <aside class="side-panel analytics" aria-labelledby="analyticsHeading">
 <div class="panel-head"><h2 id="analyticsHeading">Global Stats</h2></div>
 <div class="global-counts">
@@ -63,13 +70,6 @@
 </div>
 <div class="country-section"><div class="country-heading"><h3>Top Countries</h3><span>Plays</span></div><ol id="topCountries" class="country-list"></ol><p id="countriesEmpty" class="panel-note">Global stats not connected.</p></div>
 <p id="statsStatus" class="panel-note" role="status" hidden></p>
-</aside>
-<aside class="side-panel discover" aria-labelledby="discoverHeading">
-<div class="panel-head"><h2 id="discoverHeading">Discover domain beats</h2></div>
-<div class="discover-tabs" role="group" aria-label="Discover domains"><button type="button" id="discoverRecent" aria-pressed="true">Recent</button><button type="button" id="discoverPopular" aria-pressed="false">Popular</button></div>
-<div id="discoverList" class="discover-list"></div>
-<p id="discoverEmpty" class="panel-note" hidden>No domains played yet. Start a beat to build your history.</p>
-<p id="discoverNote" class="panel-note">Saved on this browser only.</p>
 </aside>
 </div>
 </main>
