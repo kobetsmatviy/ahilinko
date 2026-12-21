@@ -103,37 +103,30 @@ function syncTransport(){
 const rankFormat=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
 const countryNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null;
 let statsData=null;
-const countryCache=new Map();
-async function countryDetails(code,popover){
- let pending=countryCache.get(code);
- if(!pending||Date.now()-pending.time>60000){
-  pending={time:Date.now(),promise:S.country(code)};countryCache.set(code,pending);
- }
- const data=await pending.promise;popover.replaceChildren();
+function playerDetails(item,popover){
+ popover.replaceChildren();
  const add=(label,value)=>{const line=document.createElement('div'),key=document.createElement('span'),val=document.createElement('strong');key.textContent=label;val.textContent=value;line.append(key,val);popover.append(line);};
- if(!data||!data.available){popover.textContent=data?'No recorded player details.':'Details unavailable.';return;}
- for(const [label,key] of [['Players','players'],['Domains','domains'],['Plays','plays'],['Listens','listens'],['Challenges started','challenges'],['Challenges completed','completed']])add(label,rankFormat(data[key]));
- for(const [label,key] of [['Cities','city'],['Regions','region'],['Time zones','timezone'],['Networks','provider'],['Devices','device_type'],['Operating systems','os'],['Browsers','browser'],['Languages','language']]){
-  const rows=data.breakdowns?.[key];
-  add(label,Array.isArray(rows)&&rows.length?rows.map(r=>r.label+' ('+rankFormat(r.plays)+')').join(', '):'—');
+ add('Domains',rankFormat(item.domains));add('Plays',rankFormat(item.plays));add('Listens',rankFormat(item.listens));add('Challenges',rankFormat(item.completed)+' / '+rankFormat(item.challenges));
+ if(item.isSelf&&item.details){
+  const d=item.details;const tech=[['Region',d.region],['Time zone',d.timezone],['Network',d.provider],['Device',[d.device_type,d.os,d.browser].filter(Boolean).join(' · ')],['Language',d.language]];
+  for(const [label,value] of tech)if(value)add(label,value);
  }
- const note=document.createElement('small');note.textContent='Approximate location · counts are plays.';popover.append(note);
 }
 function renderStats(data=null){
  for(const [id,key] of [['totalDomains','domains'],['uniquePlayers','players'],['totalPlays','totalPlays']])$(id).textContent=rankFormat(data?.[key]);
  const list=$('topCountries');list.replaceChildren();
- const countries=Array.isArray(data?.topCountries)?data.topCountries.filter(x=>x&&/^[A-Z]{2}$/.test(x.country)&&Number.isSafeInteger(x.plays)&&x.plays>0).slice(0,10):[];
+ const countries=Array.isArray(data?.topPlayers)?data.topPlayers.filter(x=>x&&Number.isSafeInteger(x.plays)&&x.plays>0).slice(0,10):[];
  const max=Math.max(1,...countries.map(x=>x.plays));
  for(const [i,item] of countries.entries()){
   const li=document.createElement('li'),row=document.createElement('button');row.type='button';row.className='country-row';row.setAttribute('aria-expanded','false');
   const rank=document.createElement('span');rank.className='country-rank';rank.textContent=i+1;
-  const flag=document.createElement('img');flag.className='country-flag';flag.alt='';flag.width=20;flag.height=15;flag.loading='lazy';flag.referrerPolicy='no-referrer';flag.onerror=()=>{flag.style.visibility='hidden';};flag.src='https://flagcdn.com/w40/'+item.country.toLowerCase()+'.png';
-  const name=document.createElement('span');name.className='country-name';name.textContent=countryNames?.of(item.country)||item.country;
+  const flag=document.createElement('img');flag.className='country-flag';flag.alt='';flag.width=20;flag.height=15;flag.loading='lazy';flag.referrerPolicy='no-referrer';flag.onerror=()=>{flag.style.visibility='hidden';};if(/^[A-Z]{2}$/.test(item.country||''))flag.src='https://flagcdn.com/w40/'+item.country.toLowerCase()+'.png';else flag.style.visibility='hidden';
+  const name=document.createElement('span');name.className='country-name';name.textContent=(item.country?(countryNames?.of(item.country)||item.country):'Unknown')+(item.isSelf?' · You':'');
   if(item.city){const city=document.createElement('small');city.className='country-city';city.textContent=item.city;name.append(city);}
   const count=document.createElement('span');count.className='country-value';count.textContent=rankFormat(item.plays);
-  const bar=document.createElement('div');bar.className='country-bar';bar.setAttribute('aria-hidden','true');const fill=document.createElement('span');fill.style.width=(item.plays/max*100)+'%';bar.append(fill);row.append(rank,flag,name,count);const tooltip=document.createElement('div');tooltip.className='country-details';tooltip.hidden=true;tooltip.id='country-details-'+item.country;row.setAttribute('aria-controls',tooltip.id);
+  const bar=document.createElement('div');bar.className='country-bar';bar.setAttribute('aria-hidden','true');const fill=document.createElement('span');fill.style.width=(item.plays/max*100)+'%';bar.append(fill);row.append(rank,flag,name,count);const tooltip=document.createElement('div');tooltip.className='country-details';tooltip.hidden=true;tooltip.id='player-details-'+i;row.setAttribute('aria-controls',tooltip.id);
   let pinned=false;
-  const open=()=>{if(!tooltip.hidden)return;tooltip.hidden=false;row.setAttribute('aria-expanded','true');tooltip.textContent='Loading…';void countryDetails(item.country,tooltip);};
+  const open=()=>{if(!tooltip.hidden)return;tooltip.hidden=false;row.setAttribute('aria-expanded','true');playerDetails(item,tooltip);};
   const close=()=>{tooltip.hidden=true;row.setAttribute('aria-expanded','false');};
   row.addEventListener('focus',open);row.addEventListener('blur',()=>{if(!pinned)close();});
   li.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')open();});
@@ -143,7 +136,7 @@ function renderStats(data=null){
   li.append(row,bar,tooltip);list.append(li);
  }
  $('countriesEmpty').hidden=countries.length>0;
- $('countriesEmpty').textContent=data?'No country activity yet.':S.enabled?'Global stats unavailable.':'Global stats not connected.';
+ $('countriesEmpty').textContent=data?(Array.isArray(data.topPlayers)?'No players yet.':'Player ranking unavailable.'):S.enabled?'Global stats unavailable.':'Global stats not connected.';
  $('statsStatus').hidden=true;
 }
 async function refreshStats(){
@@ -197,7 +190,7 @@ function setTrack(value,updateUrl=true){
 }
 function finishGame(){
  if(mode!=='game'||!game||game.finished)return;
- const s=game.finish();void S.complete(roundSession).then(()=>{countryCache.clear();});roundSession=null;S.saveBest(track.domain,s.score);completedRound={domain:track.domain,score:s.score};stop('Challenge complete');renderScore();
+ const s=game.finish();void S.complete(roundSession).then(()=>{void refreshStats();});roundSession=null;S.saveBest(track.domain,s.score);completedRound={domain:track.domain,score:s.score};stop('Challenge complete');renderScore();
  $('result').hidden=false;$('result').textContent='60-second challenge complete · '+s.score+' points · '+s.hitCount+' correct · '+s.extra+' wrong. Your best for this domain: '+S.local(track.domain).best+' points.';
 
 }
@@ -242,7 +235,7 @@ async function start(kind){
  try{await readyAudio();}catch(e){if(token===playToken){stop('Audio error');message(e.message||'Audio could not start.');}return;}
  if(token!==playToken)return;
  const domain=track.domain;
- if(!continuing){const session=S.play(domain,kind==='game'?'challenge':'listen');roundSession=kind==='game'?session:null;countryCache.clear();rememberDomain(domain);void session.remote.then(()=>{void refreshStats();if(S.enabled)void selectDiscover(discoverMode);});}
+ if(!continuing){const session=S.play(domain,kind==='game'?'challenge':'listen');roundSession=kind==='game'?session:null;rememberDomain(domain);void session.remote.then(()=>{void refreshStats();if(S.enabled)void selectDiscover(discoverMode);});}
  if(kind==='game'){completedRound=null;}
  pendingMode=null;mode=kind;stepDuration=60/track.bpm/4;lastVisual=-99;firstStep=resume;nextStep=resume;startedAt=A.now()+.085-G.stepOffset(track,resume)*stepDuration;
  const bar=Math.floor((resume%(track.bars*16))/16);renderPattern(bar);$('barLabel').textContent='BAR '+(bar+1);syncTransport();

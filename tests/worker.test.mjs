@@ -21,11 +21,11 @@ assert.equal(playCountry({country:'UA'}),'UA');for(const c of [null,{}, {country
 const worker=(await import('../worker/index.mjs')).default;
 const mockDB={prepare(sql){return {sql,bind(...args){this.args=args;return this;}};},async batch(stmts){
  assert.equal(stmts.length,3);assert.match(stmts[1].sql,/last_play_at/);assert.ok(Number.isFinite(stmts[1].args[0]));assert.match(stmts[2].sql,/LIMIT 10/);
- return [{results:[{domains:2,players:3,total_plays:7,countries:2}]},{results:[{n:1}]},{results:[{country:'UA',plays:4},{country:'US',plays:3}]}];
+ return [{results:[{domains:2,players:3,total_plays:7,countries:2}]},{results:[{n:1}]},{results:[{device:'one',country:'UA',plays:4,domains:2},{device:'two',country:'US',plays:3,domains:1}]}];
 }};
 const response=await worker.fetch(new Request('https://worker.example.com/stats'),{DB:mockDB});
 assert.equal(response.status,200);
-assert.deepEqual(await response.json(),{domains:2,players:3,totalPlays:7,countries:2,activePlayers:1,topCountries:[{country:'UA',plays:4},{country:'US',plays:3}]});
+assert.deepEqual(await response.json(),{domains:2,players:3,totalPlays:7,countries:2,activePlayers:1,topPlayers:[{country:'UA',plays:4,domains:2,isSelf:false},{country:'US',plays:3,domains:1,isSelf:false}]});
 console.log('Global stats API response passed.');
 
 for(const [mode,expected] of [['recent','last_play_at DESC'],['popular','total_plays DESC'],['new','created_at DESC']]){
@@ -39,7 +39,11 @@ const {playDetails}=await import('../worker/index.mjs');
 const sample=new Request('https://example.com/',{headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 13) Mobile Chrome/120','Accept-Language':'uk-UA,en;q=0.8'}});
 Object.defineProperty(sample,'cf',{value:{city:'Kyiv',region:'Kyiv',timezone:'Europe/Kyiv',asOrganization:'Example Network'}});
 assert.deepEqual(playDetails(sample),['Kyiv','Kyiv','Europe/Kyiv','Example Network','Mobile','Android','Chrome','uk']);
-const smallDB={prepare(sql){assert.ok(!sql.includes('HAVING'));return {bind(){return this;},async first(){return {players:1,plays:1};}};},async batch(stmts){return stmts.map(()=>({results:[{label:'Example',plays:1}]}));}};
-const small=await worker.fetch(new Request('https://worker.example.com/country?code=UA'),{DB:smallDB});
-const single=await small.json();assert.equal(single.available,true);assert.equal(single.players,1);assert.deepEqual(single.breakdowns.city,[{label:'Example',plays:1}]);
-console.log('Coarse device metadata and single-player aggregate response passed.');
+const ownID='12345678-1234-1234-1234-123456789012';
+const selfDB={prepare(sql){return {sql,bind(...args){this.args=args;return this;},async first(){assert.equal(this.args[0],ownID);return {device_type:'Desktop',provider:'Example Network'};}};},async batch(){
+ return [{results:[{domains:2,players:2,total_plays:3,countries:1}]},{results:[{n:2}]},{results:[{device:ownID,country:'UA',plays:2},{device:'other',country:'UA',plays:1}]}];
+}};
+const own=await worker.fetch(new Request('https://worker.example.com/stats',{method:'POST',headers:{Origin:'https://kobetsmatviy.github.io','Content-Type':'application/json'},body:JSON.stringify({device:ownID})}),{DB:selfDB});
+const result=await own.json();assert.equal(result.topPlayers[0].isSelf,true);assert.equal(result.topPlayers[0].details.provider,'Example Network');assert.equal(result.topPlayers[1].isSelf,false);assert.equal(result.topPlayers[1].details,undefined);assert.ok(!JSON.stringify(result).includes(ownID));
+const publicStats=await worker.fetch(new Request('https://worker.example.com/stats'),{DB:selfDB});assert.ok((await publicStats.json()).topPlayers.every(p=>!p.isSelf&&!p.details&&!p.device));
+console.log('Private browser metadata and public anonymous leaderboard passed.');

@@ -204,7 +204,6 @@ export function locationFields(country,city){
 }
 // Cloudflare-derived approximate geography; never store the raw IP, UA, or street.
 export function playCountry(cf){const country=cf?.country;return typeof country==='string'&&/^[A-Z]{2}$/.test(country)&&!['XX','ZZ'].includes(country)?country:null;}
-const breakdownFields=['city','region','timezone','provider','device_type','os','browser','language'];
 export function playDetails(req){
  const cf=req.cf||{},ua=(req.headers.get('User-Agent')||'').slice(0,512);
  const clean=value=>typeof value==='string'&&value.trim()?value.trim().slice(0,80):null;
@@ -215,10 +214,16 @@ export function playDetails(req){
  const language=(req.headers.get('Accept-Language')||'').match(/^[a-z]{2,3}(?=[-,;\s]|$)/i)?.[0].toLowerCase()||null;
  return [clean(cf.city),clean(cf.region),clean(cf.timezone),clean(cf.asOrganization),device,os,browser,language];
 }
-export const TOP_COUNTRIES_SQL=`WITH top AS (SELECT country,plays FROM country_plays ORDER BY plays DESC,country ASC LIMIT 10),
- cities AS (SELECT p.country,d.city,count(*) AS n,ROW_NUMBER() OVER(PARTITION BY p.country ORDER BY count(*) DESC,d.city) AS rn
- FROM top JOIN plays p ON p.country=top.country JOIN play_details d ON d.play_id=p.id WHERE d.city IS NOT NULL GROUP BY p.country,d.city)
- SELECT top.country,top.plays,cities.city FROM top LEFT JOIN cities ON cities.country=top.country AND cities.rn=1 ORDER BY top.plays DESC,top.country ASC`;
+// Only gameplay totals and approximate location are public. Never return the device ID.
+export const TOP_PLAYERS_SQL=`WITH ranked AS (
+ SELECT p.device,count(*) AS plays,count(DISTINCT p.domain) AS domains,
+ sum(p.kind='listen') AS listens,sum(p.kind='challenge') AS challenges,count(c.play_id) AS completed
+ FROM plays p LEFT JOIN challenge_completions c ON c.play_id=p.id
+ GROUP BY p.device ORDER BY plays DESC,p.device ASC LIMIT 10
+ )
+ SELECT r.device,r.plays,r.domains,r.listens,r.challenges,r.completed,p.country,d.city
+ FROM ranked r JOIN plays p ON p.id=(SELECT id FROM plays WHERE device=r.device ORDER BY started_at DESC,id DESC LIMIT 1)
+ LEFT JOIN play_details d ON d.play_id=p.id ORDER BY r.plays DESC,r.device ASC`;
 function json(body,status,cors){return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...cors}});}
 export default {async fetch(req,env){
  const origin=req.headers.get('Origin'),allowed=String(env.ALLOWED_ORIGINS||'https://ahilinko.com,https://www.ahilinko.com,https://kobetsmatviy.github.io').split(',').map(x=>x.trim());
@@ -229,24 +234,28 @@ export default {async fetch(req,env){
  const url=new URL(req.url),DB=env.DB;
  const now=Date.now();
  try{
-  if(req.method==='GET'&&url.pathname==='/stats'){
+  if(['GET','POST'].includes(req.method)&&url.pathname==='/stats'){
+   let self=null;
+   if(req.method==='POST'){
+    if(!origin||!allowed.includes(origin))return send({error:'origin'},403);
+    if(Number(req.headers.get('Content-Length')||0)>1024)return send({error:'body'},413);
+    const raw=await req.text();if(raw.length>1024)return send({error:'body'},413);
+    try{const data=JSON.parse(raw);if(typeof data?.device!=='string'||!UUID.test(data.device))return send({error:'id'},400);self=data.device;}catch{return send({error:'json'},400);}
+   }
    const results=await DB.batch([
     DB.prepare('SELECT domains,players,total_plays,countries FROM global_totals WHERE id=1'),
     DB.prepare('SELECT count(*) AS n FROM global_players WHERE last_play_at>=?').bind(now-300000),
-    DB.prepare(TOP_COUNTRIES_SQL)
+    DB.prepare(TOP_PLAYERS_SQL)
    ]);
    const totals=results[0].results[0];if(!totals)return send({error:'Stats not initialized'},503);
-   return send({domains:totals.domains,players:totals.players,totalPlays:totals.total_plays,countries:totals.countries,activePlayers:results[1].results[0].n,topCountries:results[2].results});
-  }
-  if(req.method==='GET'&&url.pathname==='/country'){
-   const code=playCountry({country:url.searchParams.get('code')});if(!code)return send({error:'country'},400);
-   const summary=await DB.prepare(`SELECT count(DISTINCT p.device) AS players,count(DISTINCT p.domain) AS domains,count(*) AS plays,
-    sum(CASE WHEN p.kind='listen' THEN 1 ELSE 0 END) AS listens,sum(CASE WHEN p.kind='challenge' THEN 1 ELSE 0 END) AS challenges,
-    count(c.play_id) AS completed FROM plays p LEFT JOIN challenge_completions c ON c.play_id=p.id WHERE p.country=?`).bind(code).first();
-   if(!summary||summary.players<1)return send({available:false});
-   const results=await DB.batch(breakdownFields.map(field=>DB.prepare(`SELECT d.${field} AS label,count(*) AS plays FROM plays p JOIN play_details d ON d.play_id=p.id
-    WHERE p.country=? AND d.${field} IS NOT NULL GROUP BY d.${field} ORDER BY plays DESC,label LIMIT 3`).bind(code)));
-   return send({available:true,...summary,breakdowns:Object.fromEntries(breakdownFields.map((field,i)=>[field,results[i].results]))});
+   const topPlayers=results[2].results.map(({device,...row})=>({...row,isSelf:device===self}));
+   // The browser's existing random ID is a bearer credential for its own technical details only.
+   if(self){
+    const own=topPlayers.find(row=>row.isSelf);
+    if(own)own.details=await DB.prepare(`SELECT d.region,d.timezone,d.provider,d.device_type,d.os,d.browser,d.language
+     FROM plays p JOIN play_details d ON d.play_id=p.id WHERE p.device=? ORDER BY p.started_at DESC,p.id DESC LIMIT 1`).bind(self).first();
+   }
+   return send({domains:totals.domains,players:totals.players,totalPlays:totals.total_plays,countries:totals.countries,activePlayers:results[1].results[0].n,topPlayers});
   }
   if(req.method==='GET'&&url.pathname==='/domain'){
    const domain=normalizePublicDomain(url.searchParams.get('name'));if(!domain)return send({error:'domain'},400);
