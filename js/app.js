@@ -7,6 +7,7 @@ const keys={Space:'kick',KeyA:'snare',KeyW:'hat',KeyD:'crash'};
 const names={hat:'HAT',snare:'SNARE',kick:'KICK',crash:'CRASH'};
 const keyLabels={hat:'W',snare:'A',kick:'SPACE',crash:'D'};
 const colors={hat:'var(--hat)',snare:'var(--snare)',kick:'var(--kick)',crash:'var(--crash)'};
+let soundLocked=false,sharedSound=false,latestData=null;
 let track,mode='idle',pendingMode=null,pausedStep=null,firstStep=0,timer=null,raf=null,game=null,startedAt=0,stepDuration=0,nextStep=0,lastVisual=-99,playToken=0,feedbackTimer;const flashTimers={};let cells=[],displayBar=0;
 const examples=["drummersurvival.com","alexakhilova.com","seobaza.com.ua","eproves.com","corydo.com","motsac.com","whatsuits.me","google.com","ahrefs.com"];
 const recommended=["github.com","youtube.com","wikipedia.org","reddit.com","spotify.com","semrush.com","stackoverflow.com","cloudflare.com"];
@@ -85,9 +86,10 @@ function formatPeriod(period){const [year,month]=period.split('_');return month.
 function renderDomainData(data){
  const status=$('domainDataStatus'),detail=$('domainDataDetail'),button=$('checkDomainData');
  if(!status||!detail||!button)return;
+ latestData=data?.status==='ok'?data:null;renderSoundAction();
  button.disabled=false;$('rankStats').hidden=true;$('rankHistory').hidden=true;$('rankHistoryList').replaceChildren();
  if(!data){status.textContent='Check a domain for link-graph ranks.';detail.textContent='Lookup sends the domain name to the external rank service.';return;}
- if(data.status==='loading'){status.textContent='Checking link-graph ranks…';detail.textContent='The beat can play while data loads.';button.disabled=true;return;}
+ if(data.status==='loading'){status.textContent='Checking link-graph ranks…';detail.textContent=soundLocked?'Your current beat stays unchanged.':'Preparing a graph-based beat when data is available.';button.disabled=true;return;}
  if(data.status==='ok'){
   status.textContent='Link-graph ranks';
   $('rankStats').hidden=false;$('pageRank').textContent='#'+rankFormat(data.latest.pageRank);$('centralityRank').textContent='#'+rankFormat(data.latest.harmonicRank);
@@ -105,17 +107,19 @@ function resetDomainData(){
  try{renderDomainData(D.peek(track.domain));}catch{renderDomainData(null);}
 }
 async function lookupDomainData(){
- if(!D||!track)return;
+ if(!D||!track)return null;
  const domain=track.domain,token=domainDataToken;
  try{
-  const cached=D.peek(domain);if(cached){renderDomainData(cached);return;}
+  const cached=D.peek(domain);if(cached){renderDomainData(cached);return cached;}
   renderDomainData({status:'loading'});
   const data=await D.lookup(domain);
-  if(token===domainDataToken&&track.domain===domain)renderDomainData(data);
+  if(token===domainDataToken&&track.domain===domain){renderDomainData(data);return data;}
  }catch{if(token===domainDataToken&&track.domain===domain)renderDomainData({status:'unavailable'});}
+ return null;
 }
-function bestScore(){try{return Number(localStorage.getItem('ahilinko:best:guided-v2:'+track.domain)||0)||0;}catch{return 0;}}
-function saveBest(score){try{localStorage.setItem('ahilinko:best:guided-v2:'+track.domain,String(Math.max(score,bestScore())));}catch{}}
+function scoreKey(){return 'ahilinko:best:guided-v2:'+track.domain+(track.sound===G.NAME_SOUND?'':':'+track.sound);}
+function bestScore(){try{return Number(localStorage.getItem(scoreKey())||0)||0;}catch{return 0;}}
+function saveBest(score){try{localStorage.setItem(scoreKey(),String(Math.max(score,bestScore())));}catch{}}
 function message(text){$('feedback').textContent=text;clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>$('feedback').textContent='',4000);}
 function setStatus(text){$('stageStatus').textContent=text;}
 function flash(kind){const stick=document.querySelector('.stick-'+(kind==='snare'?'left':'right'));if(stick){stick.classList.remove('strike');void stick.offsetWidth;stick.classList.add('strike');}const el=document.querySelector('.drum[data-instrument="'+kind+'"]');if(!el)return;el.classList.add('active');clearTimeout(flashTimers[kind]);flashTimers[kind]=setTimeout(()=>el.classList.remove('active'),130);}
@@ -145,10 +149,26 @@ function renderScore(){if(!game)return;const s=game.stats();$('accuracy').textCo
 function stop(text='Ready to play'){
  playToken++;pendingMode=null;pausedStep=null;A.cancelAuto();clearInterval(timer);cancelAnimationFrame(raf);timer=null;raf=null;mode='idle';visualStep(-1);syncBarControls();$('barLabel').textContent=track?'BAR '+(displayBar+1)+' / '+track.bars+' · 4/4':'4 BARS · 4/4';syncTransport();setStatus(text);
 }
-function setTrack(value,updateUrl=true){
- let generated;try{generated=G.generate(value);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return false;}
- stop();game=null;track=generated;$('insightDomain').textContent=track.domain;renderDiscover();resetDomainData();$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const s=document.createElement('small');s.textContent='BPM';$('bpmLabel').append(s);$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
- if(updateUrl){const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.delete('score');url.searchParams.delete('acc');url.searchParams.delete('mode');try{history.replaceState(null,'',url);}catch{}}
+function renderSoundAction(){
+ const next=G.soundFromData(latestData);
+ $('useGraphBeat').hidden=!track||next===G.NAME_SOUND||next===track.sound;
+}
+function renderSound(){
+ const p=track.profile;
+ $('beatProfile').textContent=p?'GRAPH BEAT · '+p.label.toUpperCase()+' / '+p.textureLabel.toUpperCase():'NAME BEAT';
+ $('beatProfile').title=p?'PageRank shapes kick intensity and tempo; centrality shapes hi-hats and cymbals. '+(sharedSound?'Shared sound profile, not a live rank claim.':'Based on the graph rank bands at generation.'):'Generated from the domain name. No graph data used in this beat.';
+ $('beatProfile').classList.toggle('graph-beat',Boolean(p));
+ $('soundDetail').textContent=p?(sharedSound?'Shared profile · ':'Graph profile · ')+p.label+' kick / '+p.textureLabel.toLowerCase()+' cymbals.':'Domain-name rhythm'+(soundLocked?' · no graph profile applied.':' · graph profile loads on Play.');
+ renderSoundAction();$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const small=document.createElement('small');small.textContent='BPM';$('bpmLabel').append(small);
+}
+function applySound(sound){
+ if(track.sound!==sound){track=G.generate(track.domain,sound);game=null;$('scoreboard').hidden=true;$('result').hidden=true;renderPattern(0);}
+ renderSound();
+}
+function setTrack(value,updateUrl=true,sound=null){
+ let generated;try{generated=G.generate(value,sound||G.NAME_SOUND);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return false;}
+ stop();game=null;track=generated;soundLocked=G.validSound(sound);sharedSound=soundLocked;$('insightDomain').textContent=track.domain;renderDiscover();resetDomainData();$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);renderSound();$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
+ if(updateUrl){const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.delete('score');url.searchParams.delete('acc');url.searchParams.delete('mode');url.searchParams.delete('sound');try{history.replaceState(null,'',url);}catch{}}
  return true;
 }
 function finishGame(){
@@ -189,9 +209,19 @@ async function start(kind){
   const resume=kind==='listen'?(mode==='listen'?Math.max(firstStep,G.currentStep(track,(A.now()-startedAt)/stepDuration)+1):0):null;
   stop(kind==='listen'?'Paused':'Stopped');pausedStep=resume;syncTransport();return;
  }
- const resume=kind==='listen'?(pausedStep??0):0;
- stop();const token=++playToken;pendingMode=kind;syncTransport();rememberDomain(track.domain);void lookupDomainData();
- try{await readyAudio();}catch(e){if(token===playToken){stop('Audio error');message(e.message||'Audio could not start.');}return;}
+ const resume=kind==='listen'&&soundLocked?(pausedStep??0):0;
+ stop();const token=++playToken;pendingMode=kind;syncTransport();rememberDomain(track.domain);
+ // Unlock Web Audio immediately on the gesture; resolve graph data concurrently.
+ const lookup=lookupDomainData();
+ if(!soundLocked)setStatus('Finding domain sound…');
+ try{
+  const audio=readyAudio();
+  if(!soundLocked){
+   const [,data]=await Promise.all([audio,lookup]);
+   if(token!==playToken)return;
+   soundLocked=true;applySound(G.soundFromData(data));
+  }else await audio;
+ }catch(e){if(token===playToken){stop('Audio error');message(e.message||'Audio could not start.');}return;}
  if(token!==playToken)return;
  pendingMode=null;mode=kind;stepDuration=60/track.bpm/4;lastVisual=-99;firstStep=resume;nextStep=resume;startedAt=A.now()+.085-G.stepOffset(track,resume)*stepDuration;
  const bar=Math.floor((resume%(track.bars*16))/16);renderPattern(bar);$('barLabel').textContent='BAR '+(bar+1)+' / '+track.bars+' · 4/4';syncTransport();
@@ -208,7 +238,7 @@ async function strike(kind){
  else if(mode==='idle')setStatus(names[kind]+' · free play');
 }
 async function share(){
- const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.delete('score');url.searchParams.delete('acc');url.searchParams.delete('mode');if(game?.finished){const s=game.stats();url.searchParams.set('mode','guided-v2');url.searchParams.set('score',String(s.score));url.searchParams.set('acc',String(s.accuracy));}
+ const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.delete('score');url.searchParams.delete('acc');url.searchParams.delete('mode');url.searchParams.set('sound',track.sound);if(game?.finished){const s=game.stats();url.searchParams.set('mode','guided-v2');url.searchParams.set('score',String(s.score));url.searchParams.set('acc',String(s.accuracy));}
  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url.href);message('Beat link copied. Challenge a friend!');return;}}
  catch{}
  const input=document.createElement('textarea');input.value=url.href;input.setAttribute('readonly','');input.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(input);input.select();let copied=false;try{copied=document.execCommand('copy');}catch{}input.remove();if(copied)message('Beat link copied. Challenge a friend!');else window.prompt('Copy your beat link:',url.href);
@@ -230,11 +260,20 @@ $('discoverRecommended').addEventListener('click',()=>{discoverMode='recommended
 $('discoverRecent').addEventListener('click',()=>{discoverMode='recent';renderDiscover();});
 $('randomDomain').addEventListener('click',()=>{const options=recommended.filter(d=>d!==track?.domain);playDomain(options[Math.floor(Math.random()*options.length)]);});
 $('checkDomainData')?.addEventListener('click',lookupDomainData);
+$('useGraphBeat').addEventListener('click',()=>{
+ const sound=G.soundFromData(latestData);if(sound===G.NAME_SOUND||sound===track.sound)return;
+ stop('Graph beat ready');soundLocked=true;sharedSound=false;applySound(sound);$('incomingChallenge').hidden=true;
+ const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.set('sound',sound);for(const key of ['mode','score','acc'])url.searchParams.delete(key);
+ try{history.replaceState(null,'',url);}catch{}
+});
 $('listen').addEventListener('click',()=>start('listen'));$('play').addEventListener('click',()=>start('game'));$('share').addEventListener('click',share);
 document.querySelectorAll('.drum').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();strike(el.dataset.instrument);});el.addEventListener('click',e=>{if(e.detail===0)strike(el.dataset.instrument);});});
 document.querySelectorAll('[data-domain]').forEach(el=>el.addEventListener('click',()=>{playDomain(el.dataset.domain);}));
 document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||e.target?.isContentEditable)return;const kind=keys[e.code];if(kind){e.preventDefault();strike(kind);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode!=='idle'||pendingMode))stop('Paused · tab hidden');});
-const preset=new URLSearchParams(location.search).get('domain')||'ahilinko.com';if(!setTrack(preset,false))setTrack('ahilinko.com',false);
-const params=new URLSearchParams(location.search);const sharedScore=params.get('score'),sharedAcc=params.get('acc');if(params.get('mode')==='guided-v2'&&sharedScore!==null&&/^\d{1,5}$/.test(sharedScore)&&sharedAcc!==null&&/^\d{1,3}$/.test(sharedAcc)&&Number(sharedAcc)<=100){$('incomingChallenge').hidden=false;$('incomingChallenge').textContent='Friend’s challenge · '+Number(sharedScore).toLocaleString('en-US')+' points · '+Number(sharedAcc)+'% accuracy (shared, unverified). Can you beat it?';}
+const params=new URLSearchParams(location.search),preset=params.get('domain')||'ahilinko.com';
+const requestedSound=params.get('sound'),legacyChallenge=params.get('mode')==='guided-v2'&&!requestedSound;
+const pin=G.validSound(requestedSound)?requestedSound:legacyChallenge?G.NAME_SOUND:null;
+const validPreset=setTrack(preset,false,pin);if(!validPreset)setTrack('ahilinko.com',false);
+const sharedScore=params.get('score'),sharedAcc=params.get('acc');if(validPreset&&pin&&params.get('mode')==='guided-v2'&&sharedScore!==null&&/^\d{1,5}$/.test(sharedScore)&&sharedAcc!==null&&/^\d{1,3}$/.test(sharedAcc)&&Number(sharedAcc)<=100){$('incomingChallenge').hidden=false;$('incomingChallenge').textContent='Friend’s challenge · '+Number(sharedScore).toLocaleString('en-US')+' points · '+Number(sharedAcc)+'% accuracy (shared, unverified). Can you beat it?';}
 })();

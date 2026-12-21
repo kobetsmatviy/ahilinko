@@ -1,4 +1,4 @@
-/* Deterministic, original drum patterns. A domain is a seed, never a live SEO scan. */
+/* Deterministic original rhythms, with optional versioned web-graph sonification. */
 (function(root){
 'use strict';
 const instruments=['hat','snare','kick','crash'];
@@ -26,7 +26,39 @@ const styles=[
 ];
 const choose=(random,items)=>items[Math.floor(random()*items.length)];
 const clean=hits=>[...new Set(hits)].sort((a,b)=>a-b);
-function generate(value){
+const NAME_SOUND='name-v2';
+function validSound(value){return value===NAME_SOUND||typeof value==='string'&&/^graph-v1-[0-3][0-3]$/.test(value);}
+function rankBand(rank){return rank<=100000?3:rank<=1000000?2:rank<=10000000?1:0;}
+function soundFromData(data){
+ const p=data?.latest?.pageRank,h=data?.latest?.harmonicRank;
+ return data?.status==='ok'&&[p,h].every(v=>Number.isSafeInteger(v)&&v>0)?'graph-v1-'+rankBand(p)+rankBand(h):NAME_SOUND;
+}
+function soundProfile(sound){
+ if(!validSound(sound)||sound===NAME_SOUND)return null;
+ const power=Number(sound.at(-2)),texture=Number(sound.at(-1));
+ return {power,texture,label:['Minimal','Steady','Driving','Heavy'][power],textureLabel:['Sparse','Open','Layered','Busy'][texture]};
+}
+function applyGraph(pattern,profile,seed){
+ const {power,texture}=profile,random=rng(hash(seed+':graph-v1'));
+ return pattern.map((bar,i)=>{
+  // The base style and backbeat remain recognizable. Add ordered layers as rank bands rise.
+  const kick=[0,bar.kick.includes(8)?8:bar.kick.find(n=>n>=6)??8],snare=[4,12],hat=[0,4,8,12],crash=i===0?[0]:[];
+  const kickExtras=bar.kick.filter(n=>!kick.includes(n));
+  const extraKick=[choose(random,[2,3]),choose(random,[10,11,14])],extraHat=[choose(random,[1,3]),choose(random,[5,7]),choose(random,[9,11])];
+  if(power>=1)kick.push(...kickExtras.slice(0,2));
+  if(power>=2)kick.push(...kickExtras);
+  if(power>=3)kick.push(...extraKick);
+  if(texture>=1)hat.push(2,10,...bar.hat.filter(n=>n%4===0));
+  if(texture>=2)hat.push(...bar.hat,6,14);
+  if(texture>=3)hat.push(...extraHat);
+  if(power>=2)snare.push(...bar.snare.filter(n=>n!==4&&n!==12&&n<13));
+  if(i===3){snare.push(15);if(power>=1)snare.push(14);if(power>=2)snare.push(13);if(power>=3)snare.push(...bar.snare.filter(n=>n>=12));}
+  if(texture>=2&&i===2)crash.push(0);
+  if(texture>=3&&i===3)crash.push(12);
+  return Object.fromEntries(Object.entries({hat,snare,kick,crash}).map(([k,hits])=>[k,clean(hits)]));
+ });
+}
+function generate(value,sound=NAME_SOUND){
  const domain=normalize(value),seed=hash(domain),random=rng(seed);
  const style=choose(random,styles),bpm=style.min+Math.floor(random()*(style.max-style.min+1));
  const baseKick=choose(random,style.kick);
@@ -47,11 +79,14 @@ function generate(value){
   }
   return Object.fromEntries(Object.entries({hat,snare,kick,crash}).map(([k,hits])=>[k,clean(hits)]));
  });
- return {domain,seed,bpm,style:style.name,pattern,bars:pattern.length,swing:style.swing||0,version:2};
+  if(!validSound(sound))sound=NAME_SOUND;
+ const profile=soundProfile(sound),finalPattern=profile?applyGraph(pattern,profile,seed):pattern;
+ const tempo=profile?Math.max(72,Math.min(190,bpm+(profile.power-1)*5)):bpm;
+ return {domain,seed,bpm:tempo,style:style.name,pattern:finalPattern,bars:finalPattern.length,swing:style.swing||0,version:profile?3:2,sound,profile};
 }
 // Delay the offbeat eighth notes in swung styles; bar boundaries remain exact.
 function stepOffset(track,step){return step+(step%4===2?(track.swing||0):0);}
 function currentStep(track,elapsedSteps){if(elapsedSteps<0)return -1;const step=Math.floor(elapsedSteps+1e-7);return stepOffset(track,step)>elapsedSteps+1e-7?step-1:step;}
-root.AhilinkoGenerator={normalize,hash,generate,instruments,stepOffset,currentStep};
+root.AhilinkoGenerator={normalize,hash,generate,instruments,stepOffset,currentStep,NAME_SOUND,validSound,soundFromData,soundProfile};
 if(typeof module!=='undefined')module.exports=root.AhilinkoGenerator;
 })(typeof window!=='undefined'?window:globalThis);

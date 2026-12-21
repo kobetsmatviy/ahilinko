@@ -42,3 +42,26 @@ assert.equal(guided.hit('hat').correct,false);
 const every=new GuidedChallenge(t.pattern);while(!every.finished)for(const kind of every.pending())every.hit(kind);
 assert.equal(every.stats().accuracy,100);
 console.log('Core tests passed: domain normalization, determinism, diversity, patterns, timed and guided scoring.');
+
+// Sound profiles are deterministic, orthogonal creative bands; absent data is never treated as weak.
+const graph=(p,h)=>({status:'ok',latest:{pageRank:p,harmonicRank:h}});
+assert.equal(G.soundFromData(graph(100000,10000000)),'graph-v1-31');
+assert.equal(G.soundFromData(graph(100001,10000001)),'graph-v1-20');
+assert.equal(G.soundFromData(graph(0,1)),G.NAME_SOUND);
+for(const data of [null,{status:'not_found'},{status:'unavailable'}])assert.equal(G.soundFromData(data),G.NAME_SOUND);
+assert.equal(G.validSound('graph-v1-99'),false);
+assert.deepEqual(G.generate('example.com','invalid'),G.generate('example.com'));
+const count=t=>t.pattern.reduce((n,b)=>n+Object.values(b).reduce((m,notes)=>m+notes.length,0),0);
+for(const name of ['google.com','ahrefs.com','eproves.com','drummersurvival.com',...tracks.slice(0,100).map(t=>t.domain)]){
+ const minimal=G.generate(name,'graph-v1-00'),heavy=G.generate(name,'graph-v1-33');
+ assert.ok(count(heavy)>count(minimal)+20);assert.ok(heavy.bpm>=minimal.bpm);assert.equal(heavy.style,minimal.style);
+ for(let power=0;power<4;power++)for(let texture=0;texture<4;texture++){
+  const sound='graph-v1-'+power+texture,t=G.generate(name,sound);
+  assert.deepEqual(t,G.generate(name,sound));assert.ok(t.bpm>=72&&t.bpm<=190);
+  for(const b of t.pattern){assert.ok(b.kick.includes(0));assert.ok(b.snare.includes(4)&&b.snare.includes(12));for(const notes of Object.values(b)){assert.ok(notes.every(n=>Number.isInteger(n)&&n>=0&&n<16));assert.deepEqual(notes,[...new Set(notes)].sort((a,b)=>a-b));}}
+  assert.ok(t.pattern[3].snare.includes(15));
+  if(power<3)assert.ok(count(G.generate(name,'graph-v1-'+(power+1)+texture))>=count(t));
+  if(texture<3)assert.ok(count(G.generate(name,'graph-v1-'+power+(texture+1)))>=count(t));
+ }
+}
+console.log('Graph music tests passed: 16 reproducible sound profiles, monotonic rhythm density, valid beats and missing-data fallback.');

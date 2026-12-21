@@ -69,3 +69,7 @@ main{padding-top:24px}
 @media(min-width:701px) and (max-width:1199px){main,footer{max-width:960px}.stage{height:380px}.kit{max-width:620px}}
 @media(max-width:700px){.workspace-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"studio" "analytics" "discover";gap:12px}.side-panel{padding:15px}.intro{margin-bottom:20px}.rank-stats dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.intro h1{font-size:clamp(44px,11vw,60px)}.intro .sub{margin:13px 0 18px}.rank-stats dd{font-size:20px}.panel-head{margin-bottom:14px}}
+
+.studio-kicker{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.beat-profile{font-size:9px;letter-spacing:.65px;color:var(--muted);padding:3px 5px;border:1px solid #ffffff25;border-radius:4px}.beat-profile.graph-beat{color:var(--lime);border-color:#e5fa7345;background:#e5fa730d}.sound-detail{font-size:11px;line-height:1.5;color:var(--muted);margin:0 0 12px;padding:9px 10px;border-left:2px solid #e5fa7366;background:#e5fa7309;border-radius:0 5px 5px 0}
+
+.graph-action{width:100%;padding:9px;font-size:12px;margin-top:7px}
