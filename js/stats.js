@@ -21,7 +21,8 @@ function createClient(options={}){
  function popularDomains(){return Object.keys(records).filter(d=>local(d).plays>0).sort((a,b)=>local(b).plays-local(a).plays||a.localeCompare(b)).slice(0,12);}
  function saveBest(domain,score){const value=local(domain);save(domain,{...value,best:Math.max(value.best??0,score)});}
  async function publish(session,events,country,city){const remote=await session?.remote;if(!remote?.id||!device)return null;return call('/finish',{id:remote.id,device,events,country,city});}
- return {enabled,local,play,saveBest,popularDomains,publish,global:()=>call('/stats'),domain:domain=>call('/domain?name='+encodeURIComponent(domain)),discover:mode=>call('/discover?mode='+encodeURIComponent(mode))};
+ async function complete(session){const remote=await session?.remote;if(!remote?.id||!device)return null;return call('/complete',{id:remote.id,device});}
+ return {enabled,local,play,saveBest,popularDomains,publish,complete,country:code=>call('/country?code='+encodeURIComponent(code)),global:()=>call('/stats'),domain:domain=>call('/domain?name='+encodeURIComponent(domain)),discover:mode=>call('/discover?mode='+encodeURIComponent(mode))};
 }
 root.AhilinkoStats={createClient};if(typeof module!=='undefined')module.exports=root.AhilinkoStats;
 })(typeof window!=='undefined'?window:globalThis);

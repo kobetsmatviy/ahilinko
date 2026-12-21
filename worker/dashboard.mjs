@@ -202,8 +202,24 @@ export function locationFields(country,city){
  if(city&&!/^[\p{L}\p{M}][\p{L}\p{M} .’'\-]{0,47}$/u.test(city))return null;
  return {country:country||null,city:city||null};
 }
-// Cloudflare-derived country only. Never trust client-supplied geography or store IP/city.
+// Cloudflare-derived approximate geography; never store the raw IP, UA, or street.
 export function playCountry(cf){const country=cf?.country;return typeof country==='string'&&/^[A-Z]{2}$/.test(country)&&!['XX','ZZ'].includes(country)?country:null;}
+const MIN_GROUP=3;
+const breakdownFields=['city','region','timezone','provider','device_type','os','browser','language'];
+export function playDetails(req){
+ const cf=req.cf||{},ua=(req.headers.get('User-Agent')||'').slice(0,512);
+ const clean=value=>typeof value==='string'&&value.trim()?value.trim().slice(0,80):null;
+ const tablet=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua);
+ const device=ua?(tablet?'Tablet':/Mobile|iPhone|iPod/i.test(ua)?'Mobile':'Desktop'):null;
+ const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/CrOS/i.test(ua)?'ChromeOS':/Macintosh|Mac OS/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':null;
+ const browser=/Edg|EdgiOS/i.test(ua)?'Edge':/OPR|Opera/i.test(ua)?'Opera':/SamsungBrowser/i.test(ua)?'Samsung Internet':/Firefox|FxiOS/i.test(ua)?'Firefox':/Chrome|CriOS/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':null;
+ const language=(req.headers.get('Accept-Language')||'').match(/^[a-z]{2,3}(?=[-,;\s]|$)/i)?.[0].toLowerCase()||null;
+ return [clean(cf.city),clean(cf.region),clean(cf.timezone),clean(cf.asOrganization),device,os,browser,language];
+}
+export const TOP_COUNTRIES_SQL=`WITH top AS (SELECT country,plays FROM country_plays ORDER BY plays DESC,country ASC LIMIT 10),
+ cities AS (SELECT p.country,d.city,count(*) AS n,ROW_NUMBER() OVER(PARTITION BY p.country ORDER BY count(*) DESC,d.city) AS rn
+ FROM top JOIN plays p ON p.country=top.country JOIN play_details d ON d.play_id=p.id WHERE d.city IS NOT NULL GROUP BY p.country,d.city HAVING count(DISTINCT p.device)>=3)
+ SELECT top.country,top.plays,cities.city FROM top LEFT JOIN cities ON cities.country=top.country AND cities.rn=1 ORDER BY top.plays DESC,top.country ASC`;
 function json(body,status,cors){return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...cors}});}
 export default {async fetch(req,env){
  const origin=req.headers.get('Origin'),allowed=String(env.ALLOWED_ORIGINS||'https://ahilinko.com,https://www.ahilinko.com,https://kobetsmatviy.github.io').split(',').map(x=>x.trim());
@@ -218,10 +234,20 @@ export default {async fetch(req,env){
    const results=await DB.batch([
     DB.prepare('SELECT domains,players,total_plays,countries FROM global_totals WHERE id=1'),
     DB.prepare('SELECT count(*) AS n FROM global_players WHERE last_play_at>=?').bind(now-300000),
-    DB.prepare('SELECT country,plays FROM country_plays ORDER BY plays DESC,country ASC LIMIT 10')
+    DB.prepare(TOP_COUNTRIES_SQL)
    ]);
    const totals=results[0].results[0];if(!totals)return send({error:'Stats not initialized'},503);
    return send({domains:totals.domains,players:totals.players,totalPlays:totals.total_plays,countries:totals.countries,activePlayers:results[1].results[0].n,topCountries:results[2].results});
+  }
+  if(req.method==='GET'&&url.pathname==='/country'){
+   const code=playCountry({country:url.searchParams.get('code')});if(!code)return send({error:'country'},400);
+   const summary=await DB.prepare(`SELECT count(DISTINCT p.device) AS players,count(DISTINCT p.domain) AS domains,count(*) AS plays,
+    sum(CASE WHEN p.kind='listen' THEN 1 ELSE 0 END) AS listens,sum(CASE WHEN p.kind='challenge' THEN 1 ELSE 0 END) AS challenges,
+    count(c.play_id) AS completed FROM plays p LEFT JOIN challenge_completions c ON c.play_id=p.id WHERE p.country=?`).bind(code).first();
+   if(!summary||summary.players<MIN_GROUP)return send({available:false});
+   const results=await DB.batch(breakdownFields.map(field=>DB.prepare(`SELECT d.${field} AS label,count(*) AS plays FROM plays p JOIN play_details d ON d.play_id=p.id
+    WHERE p.country=? AND d.${field} IS NOT NULL GROUP BY d.${field} HAVING count(DISTINCT p.device)>=3 ORDER BY plays DESC,label LIMIT 3`).bind(code)));
+   return send({available:true,...summary,breakdowns:Object.fromEntries(breakdownFields.map((field,i)=>[field,results[i].results]))});
   }
   if(req.method==='GET'&&url.pathname==='/domain'){
    const domain=normalizePublicDomain(url.searchParams.get('name'));if(!domain)return send({error:'domain'},400);
@@ -241,7 +267,7 @@ export default {async fetch(req,env){
    const rows=await DB.prepare('SELECT d.domain,d.total_plays,d.unique_players, (SELECT max(b.score) FROM best_records b WHERE b.domain=d.domain) AS world_record FROM domains d WHERE d.unique_players>=5 AND d.total_plays>=10 ORDER BY d.unique_players DESC,d.domain LIMIT 500').all();
    return send({domains:rows.results});
   }
-  if(req.method!=='POST'||!['/start','/finish'].includes(url.pathname))return send({error:'not found'},404);
+  if(req.method!=='POST'||!['/start','/finish','/complete'].includes(url.pathname))return send({error:'not found'},404);
   if(!origin||!allowed.includes(origin))return send({error:'origin'},403);
   if(Number(req.headers.get('Content-Length')||0)>100000)return send({error:'body'},413);
   const raw=await req.text();if(raw.length>100000)return send({error:'body'},413);
@@ -254,12 +280,22 @@ export default {async fetch(req,env){
    // Idempotency and a conservative per-device limit. Anonymous IDs cannot prove human identity.
    const recent=await DB.prepare('SELECT count(*) AS n FROM plays WHERE device=? AND started_at>?').bind(data.device,now-60000).first();
    if(recent.n>=20)return send({error:'rate limit'},429);
-   await DB.prepare('INSERT OR IGNORE INTO plays(id,domain,device,kind,started_at,country) VALUES(?,?,?,?,?,?)').bind(data.id,domain,data.device,data.kind,now,playCountry(req.cf)).run();
+   await DB.batch([
+    DB.prepare('INSERT OR IGNORE INTO plays(id,domain,device,kind,started_at,country) VALUES(?,?,?,?,?,?)').bind(data.id,domain,data.device,data.kind,now,playCountry(req.cf)),
+    DB.prepare('INSERT OR IGNORE INTO play_details SELECT id,?,?,?,?,?,?,?,? FROM plays WHERE id=? AND device=? AND domain=? AND kind=?').bind(...playDetails(req),data.id,data.device,domain,data.kind)
+   ]);
    const saved=await DB.prepare('SELECT device,domain,kind FROM plays WHERE id=?').bind(data.id).first();
    return saved?.device===data.device&&saved.domain===domain&&saved.kind===data.kind?send({id:data.id}):send({error:'conflict'},409);
   }
   const session=await DB.prepare('SELECT domain,device,kind,started_at FROM plays WHERE id=?').bind(data.id).first();
   if(!session||session.device!==data.device||session.kind!=='challenge')return send({error:'session'},404);
+  if(url.pathname==='/complete'){
+   const existing=await DB.prepare('SELECT play_id FROM challenge_completions WHERE play_id=?').bind(data.id).first();
+   if(existing)return send({ok:true});
+   if(now-session.started_at<55000||now-session.started_at>600000)return send({error:'round duration'},422);
+   await DB.prepare('INSERT OR IGNORE INTO challenge_completions(play_id) VALUES(?)').bind(data.id).run();
+   return send({ok:true});
+  }
   const previous=await DB.prepare('SELECT score FROM results WHERE play_id=?').bind(data.id).first();if(previous)return send({ok:true,score:previous.score});
   if(now-session.started_at<55000||now-session.started_at>600000)return send({error:'round duration'},422);
   const region=locationFields(data.country||'',data.city||''),stats=replay(session.domain,data.events);

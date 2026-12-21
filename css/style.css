@@ -143,3 +143,15 @@ a:focus-visible{color:var(--lime);text-decoration:underline}
 .step-key-short{display:none}
 @media(max-width:700px){.step-key{font-size:9px}.step-key-long{display:none}.step-key-short{display:inline}}
 .country-flag{width:20px;height:14px;object-fit:contain;display:block;border-radius:2px;flex:none}
+
+/* Country rows: compact city beneath country, detail card on hover or tap. */
+.country-list li{position:relative}
+.country-row{width:100%;text-align:left;background:none;border:0;padding:0;color:inherit}
+.country-row:hover,.country-row:focus-visible{color:var(--lime)}
+.country-city{display:block;color:var(--muted);font-size:10px;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.country-details{position:absolute;z-index:30;top:100%;left:0;width:290px;max-width:calc(100vw - 42px);max-height:55vh;overflow:auto;background:#23252a;border:1px solid #41444a;border-radius:10px;padding:12px;box-shadow:0 12px 32px #0009;font-size:11px;color:var(--text);line-height:1.4}
+.country-details>div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;padding:4px 0;border-bottom:1px solid #ffffff10}
+.country-details>div>span,.country-details>small{color:var(--muted)}
+.country-details strong{font-weight:650;text-align:right;overflow-wrap:anywhere}
+.country-details>small{display:block;margin-top:8px;font-size:10px}
+@media(max-width:1100px){.country-details{position:relative;top:auto;width:100%;max-height:none;margin-top:6px}}

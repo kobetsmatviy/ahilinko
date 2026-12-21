@@ -27,7 +27,7 @@ With the API the left panel is global and never depends on the currently selecte
 - Players: distinct anonymous browser IDs across all domains, not verified people. Clearing storage or switching browsers can create a new ID.
 - Total Plays: starting Listen or Challenge counts once; pause/resume and individual manual drum hits do not count.
 - Top 10 Countries ranks known country codes by number of plays, not visitors. The panel refreshes after a play and every minute while the tab is open. Country count and recent player aggregates remain available in the API but are not shown.
-- Country comes from Cloudflare's request metadata, approximated from the network. Only country code, anonymous browser ID, domain, play kind and start time are recorded for plays; no IP address or city is stored in the app database for this purpose. Unknown locations are excluded from country counts. No Google Analytics or Search Console integration.
+- Country comes from Cloudflare's request metadata, approximated from the network. New plays also record approximate city/region/timezone/network and coarse device type, OS, browser and language (not raw IP, raw UA or street address). City and breakdown labels are public only after at least 3 distinct anonymous browser IDs in the group. Challenge completion is counted separately without uploading an individual score. Existing plays have no retroactive details. Unknown locations are excluded from country counts. No Google Analytics or Search Console integration.
 - Recent and Popular show the most recently played domains and the most played domains by total launches, respectively. With no global API they use browser-local history and counts.
 - Personal best and sharing remain local. The earlier score-publishing UI is removed; legacy score API/tables remain for backwards compatibility. Rate limits are basic; automated input or multiple IDs can still distort counts.
 
@@ -43,7 +43,7 @@ npx wrangler d1 execute ahilinko-stats --remote --file=schema.sql
 npx wrangler deploy
 ```
 
-For a database already initialized using the previous schema, apply `worker/migrate-v2.sql` exactly once before reapplying `schema.sql`. Old plays keep unknown country; global aggregates backfill from recorded data. A fresh database only needs `schema.sql`.
+For a database already initialized using the previous schema, apply `worker/migrate-v2.sql` exactly once before reapplying `schema.sql`. Old plays keep unknown country; global aggregates backfill from recorded data. A fresh database only needs `schema.sql`. For an existing v2 database, execute `worker/migrate-v3.sql` (safe to repeat) before deploying the updated `worker/dashboard.mjs`.
 
 The production Worker and D1 were provisioned manually via the Cloudflare dashboard. The production endpoint is configured in `js/stats-config.js`; the database ID is in `worker/wrangler.toml`. The owner confirmed that `/stats` returned the expected initial JSON. The default origin allowlist covers ahilinko.com, www.ahilinko.com and kobetsmatviy.github.io. If local HTTP testing is needed, use a separate development Worker/config. Never expose credentials. The deployed site and live write path still need an end-to-end test.
 

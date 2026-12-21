@@ -34,3 +34,12 @@ for(const [mode,expected] of [['recent','last_play_at DESC'],['popular','total_p
  assert.equal(r.status,200);assert.deepEqual(await r.json(),{domains:['google.com']});
 }
 console.log('Discovery API modes passed.');
+
+const {playDetails}=await import('../worker/index.mjs');
+const sample=new Request('https://example.com/',{headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 13) Mobile Chrome/120','Accept-Language':'uk-UA,en;q=0.8'}});
+Object.defineProperty(sample,'cf',{value:{city:'Kyiv',region:'Kyiv',timezone:'Europe/Kyiv',asOrganization:'Example Network'}});
+assert.deepEqual(playDetails(sample),['Kyiv','Kyiv','Europe/Kyiv','Example Network','Mobile','Android','Chrome','uk']);
+const smallDB={prepare(){return {bind(){return this;},async first(){return {players:2};}};}};
+const small=await worker.fetch(new Request('https://worker.example.com/country?code=UA'),{DB:smallDB});
+assert.deepEqual(await small.json(),{available:false});
+console.log('Coarse device metadata and small group suppression passed.');

@@ -79,3 +79,13 @@ CREATE TRIGGER IF NOT EXISTS update_domain_activity AFTER INSERT ON plays BEGIN
  INSERT INTO domain_activity(domain,last_play_at) VALUES(NEW.domain,NEW.started_at)
  ON CONFLICT(domain) DO UPDATE SET last_play_at=max(last_play_at,NEW.started_at);
 END;
+
+CREATE TABLE IF NOT EXISTS play_details (
+ play_id TEXT PRIMARY KEY REFERENCES plays(id),
+ city TEXT, region TEXT, timezone TEXT, provider TEXT,
+ device_type TEXT, os TEXT, browser TEXT, language TEXT
+);
+CREATE INDEX IF NOT EXISTS plays_by_country ON plays(country,started_at);
+CREATE TABLE IF NOT EXISTS challenge_completions (
+ play_id TEXT PRIMARY KEY REFERENCES plays(id)
+);
