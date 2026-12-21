@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101113">
+<meta name="description" content="Turn your website into a drum beat. Listen, play along and challenge your friends.">
+<meta property="og:title" content="Ahilinko — Every domain has a beat">
+<meta property="og:description" content="What does your website sound like? Generate its original drum groove and play it.">
+<title>Ahilinko — Every domain has a beat</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script defer src="js/generator.js"></script>
+<script defer src="js/audio.js"></script>
+<script defer src="js/game.js"></script>
+<script defer src="js/app.js"></script>
+</head>
+<body>
+<header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition">DOMAIN RADIO</span><label class="volume-label" title="Volume"><span aria-hidden="true">VOL</span><input id="volume" type="range" min="0" max="100" value="65" aria-label="Volume"></label></div></header>
+<main>
+<section class="intro">
+<p class="eyebrow">THE SOUND OF THE INTERNET</p>
+<h1>Every domain<br><em>has a beat.</em></h1>
+<p class="sub">Type a domain. Hear its groove. Try to play it yourself.</p>
+<form id="domainForm" class="domain-form"><label class="sr-only" for="domain">Website domain</label><span class="domain-icon" aria-hidden="true">◎</span><input id="domain" type="text" placeholder="yourdomain.com" value="ahilinko.com" maxlength="300" autocomplete="off" autocapitalize="none" spellcheck="false" required><button type="submit" class="primary generate">Generate <span aria-hidden="true">↗</span></button></form>
+<p id="domainError" class="error" role="alert" hidden></p>
+</section>
+<section class="studio" aria-label="Drum studio">
+<div class="studio-heading"><div><div class="tiny">NOW PLAYING</div><h2 id="trackDomain">ahilinko.com</h2></div><div class="track-meta"><span id="styleName">ROCK</span><strong id="bpmLabel">120 <small>BPM</small></strong></div></div>
+<div class="stage" aria-label="Playable virtual drum kit">
+<div class="stage-light"></div><div class="stage-floor"></div>
+<div id="kit" class="kit">
+<button type="button" class="drum cymbal hi-hat" data-instrument="hat" aria-label="Hi-hat, J"><span class="stand"></span><span class="cymbal-disc"></span><span class="pad-label">HI-HAT <kbd>J</kbd></span></button>
+<button type="button" class="drum cymbal crash" data-instrument="crash" aria-label="Crash, K"><span class="stand"></span><span class="cymbal-disc"></span><span class="pad-label">CRASH <kbd>K</kbd></span></button>
+<div class="tom tom-left" aria-hidden="true"><span></span></div><div class="tom tom-right" aria-hidden="true"><span></span></div>
+<button type="button" class="drum kick" data-instrument="kick" aria-label="Kick, D"><span class="kick-head"><span>ahilinko<span>.</span></span></span><span class="pad-label">KICK <kbd>D</kbd></span></button>
+<button type="button" class="drum snare" data-instrument="snare" aria-label="Snare, F"><span class="snare-shell"></span><span class="snare-head"></span><span class="pad-label">SNARE <kbd>F</kbd></span></button>
+<div class="stick stick-left" aria-hidden="true"></div><div class="stick stick-right" aria-hidden="true"></div>
+</div>
+<div class="stage-status" id="stageStatus" role="status">Ready to play</div>
+</div>
+<div class="sequencer"><div class="sequence-head"><span class="tiny">THE GROOVE</span><span class="tiny" id="barLabel">1 BAR · 4/4</span></div><div id="steps" class="steps" aria-label="Rhythm pattern"></div></div>
+<div class="transport">
+<button type="button" id="listen" class="primary transport-btn"><span class="play-icon" aria-hidden="true">▶</span><span id="listenText">Listen</span></button>
+<button type="button" id="play" class="secondary transport-btn"><span aria-hidden="true">◈</span><span id="playText">Play challenge</span></button>
+<button type="button" id="share" class="secondary transport-btn share"><span aria-hidden="true">↗</span> Share</button>
+</div>
+<div class="scoreboard" id="scoreboard" hidden><div><span class="tiny">ACCURACY</span><strong id="accuracy">—</strong></div><div><span class="tiny">SCORE</span><strong id="score">0</strong></div><div><span class="tiny">COMBO</span><strong id="combo">0×</strong></div><div><span class="tiny">PERSONAL BEST</span><strong id="best">—</strong></div></div>
+<p id="incomingChallenge" class="result" hidden></p>
+<p id="result" class="result" aria-live="polite" hidden></p>
+<div class="share-feedback" id="feedback" role="status"></div>
+</section>
+<div class="quick"><span>Try another beat</span><button type="button" data-domain="google.com">google.com</button><button type="button" data-domain="ahrefs.com">ahrefs.com</button><button type="button" data-domain="drummersurvival.com">drummersurvival.com</button></div>
+</main>
+<footer><span>Original beats, generated from domain names. No site data is collected.</span><span>Made for Sasha.</span></footer>
+</body>
+</html>
