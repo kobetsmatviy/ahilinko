@@ -21,3 +21,7 @@ assert db.execute('SELECT count(*) FROM global_players WHERE last_play_at>=?',(1
 db.executescript((Path(__file__).resolve().parent.parent/'worker/schema.sql').read_text())
 assert db.execute('SELECT domains,players,total_plays,countries FROM global_totals').fetchone()==(3,4,8,2)
 print('Global totals, country ranking, recent players, and idempotency passed.')
+
+assert db.execute('SELECT domain FROM domain_activity ORDER BY last_play_at DESC,domain ASC').fetchall()==[('corydo.com',),('google.com',),('eproves.com',)]
+assert db.execute('SELECT domain FROM domains ORDER BY total_plays DESC,domain ASC').fetchall()==[('google.com',),('eproves.com',),('corydo.com',)]
+print('Recent and Popular domain rankings passed.')

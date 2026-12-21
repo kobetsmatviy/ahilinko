@@ -66,3 +66,16 @@ CREATE TRIGGER IF NOT EXISTS count_global_plays AFTER INSERT ON plays BEGIN
  UPDATE global_totals SET countries=countries+changes() WHERE id=1;
  UPDATE country_plays SET plays=plays+1 WHERE country=NEW.country;
 END;
+
+-- Keep discovery indexed rather than scanning the whole play history on every visit.
+CREATE INDEX IF NOT EXISTS domains_by_popularity ON domains(total_plays DESC,domain);
+CREATE TABLE IF NOT EXISTS domain_activity (
+ domain TEXT PRIMARY KEY, last_play_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS domain_activity_recent ON domain_activity(last_play_at DESC,domain);
+INSERT OR IGNORE INTO domain_activity(domain,last_play_at)
+ SELECT domain,max(started_at) FROM plays GROUP BY domain;
+CREATE TRIGGER IF NOT EXISTS update_domain_activity AFTER INSERT ON plays BEGIN
+ INSERT INTO domain_activity(domain,last_play_at) VALUES(NEW.domain,NEW.started_at)
+ ON CONFLICT(domain) DO UPDATE SET last_play_at=max(last_play_at,NEW.started_at);
+END;

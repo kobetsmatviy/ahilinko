@@ -9,14 +9,14 @@
 <meta property="og:description" content="What does your website sound like? Play a free online drum game with beats shaped by domain names.">
 <title>Online Drum Game – Play Drums Online | Ahilinko</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=12">
+<link rel="stylesheet" href="css/style.css?v=13">
 <script defer src="js/generator.js?v=7"></script>
 <script defer src="js/samples.js?v=3"></script>
 <script defer src="js/audio.js?v=6"></script>
 <script defer src="js/game.js?v=5"></script>
 <script defer src="js/stats-config.js?v=1"></script>
-<script defer src="js/stats.js?v=2"></script>
-<script defer src="js/app.js?v=13"></script>
+<script defer src="js/stats.js?v=3"></script>
+<script defer src="js/app.js?v=14"></script>
 </head>
 <body>
 <header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition" id="audioKit" role="status" title="Audio engine">AUDIO · READY</span></div></header>
@@ -43,7 +43,7 @@
 </div>
 <div class="stage-status" id="stageStatus" role="status">Ready to play</div>
 </div>
-<div class="sequencer"><div class="sequence-head"><h3 class="tiny groove-heading">DRUM RHYTHM</h3><span class="tiny" id="barLabel">BAR 1 / 4 · 4/4</span></div><div class="bar-nav" role="group" aria-label="Preview a bar"><button type="button" data-bar="0" aria-pressed="true">1</button><button type="button" data-bar="1" aria-pressed="false">2</button><button type="button" data-bar="2" aria-pressed="false">3</button><button type="button" data-bar="3" aria-pressed="false" title="Closing fill">4 <span>FILL</span></button></div><div id="steps" class="steps" aria-label="Rhythm pattern"></div></div>
+<div class="sequencer"><div class="sequence-head"><h3 class="tiny groove-heading">DRUM RHYTHM</h3><span class="tiny" id="barLabel">BAR 1</span></div><div id="steps" class="steps" aria-label="Rhythm pattern"></div></div>
 <div class="transport">
 <button type="button" id="listen" class="primary transport-btn"><svg class="button-icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.3v13.4L19 12z"/></svg><svg class="button-icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span id="listenText">Listen</span></button>
 <button type="button" id="play" class="secondary transport-btn"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12a4 4 0 0 1 3.9 3.3l.8 4.5a2.5 2.5 0 0 1-4.3 2.1L15 15H9l-3.4 2.9a2.5 2.5 0 0 1-4.3-2.1l.8-4.5A4 4 0 0 1 6 8Z"/><path d="M8 10v5m-2.5-2.5h5M16 11h.01M19 14h.01"/></svg><span id="playText">60s Challenge</span></button>
@@ -57,21 +57,19 @@
 <aside class="side-panel analytics" aria-labelledby="analyticsHeading">
 <div class="panel-head"><h2 id="analyticsHeading">Global Stats</h2></div>
 <div class="global-counts">
-<div><div class="stat-label">Domains</div><strong id="totalDomains">—</strong></div>
+<div class="domains-main"><div class="stat-label">Domains</div><strong id="totalDomains">—</strong></div>
 <div><div class="stat-label">Players</div><strong id="uniquePlayers">—</strong></div>
 <div><div class="stat-label">Total Plays</div><strong id="totalPlays">—</strong></div>
-<div><div class="stat-label">Countries</div><strong id="totalCountries">—</strong></div>
 </div>
-<div class="active-stat"><span class="stat-label">Active Players <small>· last 5 min</small></span><strong id="activePlayers">—</strong></div>
 <div class="country-section"><div class="country-heading"><h3>Top Countries</h3><span>Plays</span></div><ol id="topCountries" class="country-list"></ol><p id="countriesEmpty" class="panel-note">Global stats not connected.</p></div>
 <p id="statsStatus" class="panel-note" role="status" hidden></p>
 </aside>
 <aside class="side-panel discover" aria-labelledby="discoverHeading">
-<div class="panel-head"><h2 id="discoverHeading">Discover domain beats</h2><button type="button" class="shuffle" id="randomDomain" title="Play a random recommended domain">Shuffle ↗</button></div>
-<div class="discover-tabs" role="group" aria-label="Discover domains"><button type="button" id="discoverRecommended" aria-pressed="true">Recommended</button><button type="button" id="discoverTrending" aria-pressed="false" hidden>Trending</button><button type="button" id="discoverNew" aria-pressed="false" hidden>New</button><button type="button" id="discoverRecent" aria-pressed="false">Recent</button></div>
+<div class="panel-head"><h2 id="discoverHeading">Discover domain beats</h2></div>
+<div class="discover-tabs" role="group" aria-label="Discover domains"><button type="button" id="discoverRecent" aria-pressed="true">Recent</button><button type="button" id="discoverPopular" aria-pressed="false">Popular</button></div>
 <div id="discoverList" class="discover-list"></div>
 <p id="discoverEmpty" class="panel-note" hidden>No domains played yet. Start a beat to build your history.</p>
-<p id="discoverNote" class="panel-note">A curated selection, not a live ranking.</p>
+<p id="discoverNote" class="panel-note">Saved on this browser only.</p>
 </aside>
 </div>
 </main>

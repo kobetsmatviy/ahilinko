@@ -20,16 +20,15 @@ Open http://localhost:8000. Audio requires a user gesture.
 
 ## Global statistics (optional Worker + D1)
 
-Without a configured API, global statistics display unavailable, not fabricated data. Local personal best and play count work. Discovery is curated plus browser-local recent domains.
+Without a configured API, global statistics display unavailable, not fabricated data. Local personal best and play count work. Discovery shows recent and most played domains in this browser.
 
 With the API the left panel is global and never depends on the currently selected domain:
 - Domains: distinct normalized public domain names with a recorded play.
 - Players: distinct anonymous browser IDs across all domains, not verified people. Clearing storage or switching browsers can create a new ID.
 - Total Plays: starting Listen or Challenge counts once; pause/resume and individual manual drum hits do not count.
-- Countries: distinct known country codes from recorded plays. Top 10 Countries ranks by number of plays, not visitors.
-- Active Players (last 5 min): distinct players that started a play within the last five minutes, not a live concurrent-user count. The panel refreshes after a play and every minute while the tab is open.
+- Top 10 Countries ranks known country codes by number of plays, not visitors. The panel refreshes after a play and every minute while the tab is open. Country count and recent player aggregates remain available in the API but are not shown.
 - Country comes from Cloudflare's request metadata, approximated from the network. Only country code, anonymous browser ID, domain, play kind and start time are recorded for plays; no IP address or city is stored in the app database for this purpose. Unknown locations are excluded from country counts. No Google Analytics or Search Console integration.
-- Recent local domains are not shared unless played. Trending uses unique players first over seven days; New uses first recorded play.
+- Recent and Popular show the most recently played domains and the most played domains by total launches, respectively. With no global API they use browser-local history and counts.
 - Personal best and sharing remain local. The earlier score-publishing UI is removed; legacy score API/tables remain for backwards compatibility. Rate limits are basic; automated input or multiple IDs can still distort counts.
 
 ### Setup (not deployed by this repository)
