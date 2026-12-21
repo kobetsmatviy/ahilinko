@@ -9,6 +9,8 @@ const keyLabels={hat:'W',snare:'A',kick:'SPACE',crash:'D'};
 const colors={hat:'var(--hat)',snare:'var(--snare)',kick:'var(--kick)',crash:'var(--crash)'};
 let track,mode='idle',pendingMode=null,pausedStep=null,firstStep=0,timer=null,raf=null,game=null,startedAt=0,stepDuration=0,nextStep=0,lastVisual=-99,playToken=0,feedbackTimer;const flashTimers={};let cells=[],displayBar=0;
 const examples=["drummersurvival.com","alexakhilova.com","seobaza.com.ua","eproves.com","corydo.com","motsac.com","whatsuits.me","google.com","ahrefs.com"];
+const recommended=["github.com","youtube.com","wikipedia.org","reddit.com","spotify.com","semrush.com","stackoverflow.com","cloudflare.com"];
+let discoverMode='recommended',sessionRecents=[];
 const FALLBACK_ICON='assets/favicon.svg';
 const RECENT_KEY='ahilinko:recent-domains:v1';
 let suggestions=[],suggestionIndex=-1;
@@ -19,10 +21,27 @@ function favicon(img,domain){
  img.src=domain?'https://www.google.com/s2/favicons?domain='+encodeURIComponent(domain)+'&sz=64':FALLBACK_ICON;
 }
 function recentDomains(){
- try{const raw=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');return Array.isArray(raw)?raw.filter(x=>typeof x==='string').map(x=>{try{return G.normalize(x);}catch{return null;}}).filter(Boolean).slice(0,12):[];}catch{return [];}
+ try{const raw=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');return [...new Set([...sessionRecents,...(Array.isArray(raw)?raw.filter(x=>typeof x==='string').map(x=>{try{return G.normalize(x);}catch{return null;}}).filter(Boolean):[])])].slice(0,12);}catch{return sessionRecents.slice();}
 }
 function rememberDomain(domain){
- try{localStorage.setItem(RECENT_KEY,JSON.stringify([domain,...recentDomains().filter(d=>d!==domain)].slice(0,12)));}catch{}
+ sessionRecents=[domain,...recentDomains().filter(d=>d!==domain)].slice(0,12);
+ try{localStorage.setItem(RECENT_KEY,JSON.stringify(sessionRecents));}catch{}
+ renderDiscover();
+}
+function renderDiscover(){
+ const list=$('discoverList');list.replaceChildren();
+ const isRecent=discoverMode==='recent',domains=isRecent?recentDomains():recommended;
+ $('discoverRecommended').setAttribute('aria-pressed',String(!isRecent));$('discoverRecent').setAttribute('aria-pressed',String(isRecent));
+ $('discoverEmpty').hidden=domains.length>0;$('discoverNote').textContent=isRecent?'Saved on this browser only.':'A curated selection, not a live ranking.';
+ for(const domain of domains){
+  const btn=document.createElement('button');btn.type='button';btn.className='discover-item';btn.setAttribute('aria-label','Play '+domain);
+  if(domain===track?.domain)btn.classList.add('is-active');
+  const img=document.createElement('img');img.className='domain-favicon';img.alt='';img.width=20;img.height=20;img.loading='lazy';
+  if(isRecent)img.src=FALLBACK_ICON;else favicon(img,domain);
+  const name=document.createElement('span');name.textContent=domain;
+  const play=document.createElement('span');play.className='discover-play';play.textContent='▶';play.setAttribute('aria-hidden','true');
+  btn.append(img,name,play);btn.addEventListener('click',()=>playDomain(domain));list.append(btn);
+ }
 }
 function closeSuggestions(){
  $('domainSuggestions').hidden=true;$('domain').setAttribute('aria-expanded','false');$('domain').removeAttribute('aria-activedescendant');suggestionIndex=-1;
@@ -36,7 +55,7 @@ function selectSuggestion(index){
 function showSuggestions(all=false){
  const raw=$('domain').value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').split(/[/?#]/)[0];
  const recent=recentDomains();
- suggestions=[...new Set([...recent,...examples])].filter(d=>(all||!raw||d.includes(raw))).slice(0,8);
+ suggestions=[...new Set([...recent,...examples,...recommended])].filter(d=>(all||!raw||d.includes(raw))).slice(0,8);
  const list=$('domainSuggestions');list.replaceChildren();suggestionIndex=-1;
  for(const [i,d] of suggestions.entries()){
   const item=document.createElement('div');item.id='domain-option-'+i;item.className='domain-suggestion';item.setAttribute('role','option');item.setAttribute('aria-selected','false');
@@ -51,7 +70,7 @@ function playDomain(value){
  let domain;try{domain=G.normalize(value);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return;}
  if(!track||domain!==track.domain){if(!setTrack(domain))return;}
  else{$('domain').value=domain;$('domainError').hidden=true;}
- rememberDomain(track.domain);closeSuggestions();$('domain').blur();start('listen');
+ closeSuggestions();$('domain').blur();start('listen');
 }
 function syncTransport(){
  const listening=mode==='listen'||pendingMode==='listen';
@@ -66,11 +85,15 @@ function formatPeriod(period){const [year,month]=period.split('_');return month.
 function renderDomainData(data){
  const status=$('domainDataStatus'),detail=$('domainDataDetail'),button=$('checkDomainData');
  if(!status||!detail||!button)return;
- button.disabled=false;
+ button.disabled=false;$('rankStats').hidden=true;$('rankHistory').hidden=true;$('rankHistoryList').replaceChildren();
  if(!data){status.textContent='Check a domain for link-graph ranks.';detail.textContent='Lookup sends the domain name to the external rank service.';return;}
  if(data.status==='loading'){status.textContent='Checking link-graph ranks…';detail.textContent='The beat can play while data loads.';button.disabled=true;return;}
  if(data.status==='ok'){
-  status.textContent='PageRank #'+rankFormat(data.latest.pageRank)+' · Centrality #'+rankFormat(data.latest.harmonicRank);
+  status.textContent='Link-graph ranks';
+  $('rankStats').hidden=false;$('pageRank').textContent='#'+rankFormat(data.latest.pageRank);$('centralityRank').textContent='#'+rankFormat(data.latest.harmonicRank);
+  const points=[...(data.history||[])].filter(p=>p.period!==data.latest.period);points.push(data.latest);
+  const recent=points.slice(-5).reverse();$('rankHistory').hidden=recent.length<2;
+  for(const p of recent){const li=document.createElement('li'),period=document.createElement('span'),rank=document.createElement('strong');period.textContent=formatPeriod(p.period);rank.textContent='#'+rankFormat(p.pageRank);li.append(period,rank);$('rankHistoryList').append(li);}
   detail.textContent=(data.matchedDomain!==data.domain?'Data for '+data.matchedDomain+' · ':'')+'As of '+formatPeriod(data.latest.period)+(data.latest.period!==data.indexPeriod?' (index '+formatPeriod(data.indexPeriod)+')':'')+' · '+data.history.length+' releases'+(data.stale?' · expired cache':data.cache?' · cached':'');
   return;
  }
@@ -124,7 +147,7 @@ function stop(text='Ready to play'){
 }
 function setTrack(value,updateUrl=true){
  let generated;try{generated=G.generate(value);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return false;}
- stop();game=null;track=generated;resetDomainData();$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const s=document.createElement('small');s.textContent='BPM';$('bpmLabel').append(s);$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
+ stop();game=null;track=generated;$('insightDomain').textContent=track.domain;renderDiscover();resetDomainData();$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const s=document.createElement('small');s.textContent='BPM';$('bpmLabel').append(s);$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
  if(updateUrl){const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.delete('score');url.searchParams.delete('acc');url.searchParams.delete('mode');try{history.replaceState(null,'',url);}catch{}}
  return true;
 }
@@ -167,7 +190,7 @@ async function start(kind){
   stop(kind==='listen'?'Paused':'Stopped');pausedStep=resume;syncTransport();return;
  }
  const resume=kind==='listen'?(pausedStep??0):0;
- stop();const token=++playToken;pendingMode=kind;syncTransport();void lookupDomainData();
+ stop();const token=++playToken;pendingMode=kind;syncTransport();rememberDomain(track.domain);void lookupDomainData();
  try{await readyAudio();}catch(e){if(token===playToken){stop('Audio error');message(e.message||'Audio could not start.');}return;}
  if(token!==playToken)return;
  pendingMode=null;mode=kind;stepDuration=60/track.bpm/4;lastVisual=-99;firstStep=resume;nextStep=resume;startedAt=A.now()+.085-G.stepOffset(track,resume)*stepDuration;
@@ -203,6 +226,9 @@ $('domain').addEventListener('keydown',e=>{
 $('domain').addEventListener('blur',()=>setTimeout(closeSuggestions,100));
 document.querySelectorAll('[data-favicon]').forEach(img=>favicon(img,img.dataset.favicon));
 document.querySelectorAll('[data-bar]').forEach(btn=>btn.addEventListener('click',()=>{if(mode!=='idle')return;renderPattern(Number(btn.dataset.bar));$('barLabel').textContent='BAR '+(displayBar+1)+' / '+track.bars+' · 4/4';}));
+$('discoverRecommended').addEventListener('click',()=>{discoverMode='recommended';renderDiscover();});
+$('discoverRecent').addEventListener('click',()=>{discoverMode='recent';renderDiscover();});
+$('randomDomain').addEventListener('click',()=>{const options=recommended.filter(d=>d!==track?.domain);playDomain(options[Math.floor(Math.random()*options.length)]);});
 $('checkDomainData')?.addEventListener('click',lookupDomainData);
 $('listen').addEventListener('click',()=>start('listen'));$('play').addEventListener('click',()=>start('game'));$('share').addEventListener('click',share);
 document.querySelectorAll('.drum').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();strike(el.dataset.instrument);});el.addEventListener('click',e=>{if(e.detail===0)strike(el.dataset.instrument);});});

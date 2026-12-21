@@ -9,13 +9,13 @@
 <meta property="og:description" content="What does your website sound like? Generate its original drum groove and play it.">
 <title>Ahilinko — Every domain has a beat</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 <script defer src="js/generator.js?v=4"></script>
 <script defer src="js/samples.js?v=3"></script>
 <script defer src="js/audio.js?v=5"></script>
 <script defer src="js/game.js?v=4"></script>
 <script defer src="js/domain-data.js?v=1"></script>
-<script defer src="js/app.js?v=6"></script>
+<script defer src="js/app.js?v=7"></script>
 </head>
 <body>
 <header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition" id="audioKit" role="status" title="Audio engine">AUDIO · READY</span></div></header>
@@ -28,9 +28,9 @@
 <p id="domainError" class="error" role="alert" hidden></p>
 <div class="quick" aria-label="Example domains"><button type="button" data-domain="drummersurvival.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="drummersurvival.com" loading="lazy">drummersurvival.com</button><button type="button" data-domain="alexakhilova.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="alexakhilova.com" loading="lazy">alexakhilova.com</button><button type="button" data-domain="seobaza.com.ua"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="seobaza.com.ua" loading="lazy">seobaza.com.ua</button><button type="button" data-domain="eproves.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="eproves.com" loading="lazy">eproves.com</button><button type="button" data-domain="corydo.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="corydo.com" loading="lazy">corydo.com</button><button type="button" data-domain="motsac.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="motsac.com" loading="lazy">motsac.com</button><button type="button" data-domain="whatsuits.me"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="whatsuits.me" loading="lazy">whatsuits.me</button><button type="button" data-domain="google.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="google.com" loading="lazy">google.com</button><button type="button" data-domain="ahrefs.com"><img class="domain-favicon" alt="" width="16" height="16" data-favicon="ahrefs.com" loading="lazy">ahrefs.com</button></div>
 </section>
+<div class="workspace-grid">
 <section class="studio" aria-label="Drum studio">
 <div class="studio-heading"><div><div class="tiny">NOW PLAYING</div><div class="track-domain"><img id="trackFavicon" class="domain-favicon" src="assets/favicon.svg" alt="" width="24" height="24"><h2 id="trackDomain">ahilinko.com</h2></div></div><div class="track-meta"><span id="styleName">ROCK</span><strong id="bpmLabel">120 <small>BPM</small></strong></div></div>
-<div class="domain-data-strip"><div><div class="tiny">DOMAIN DATA</div><div id="domainDataStatus" role="status">Check a domain for link-graph ranks.</div><div id="domainDataDetail" class="domain-data-detail">Lookup sends the domain name to the external rank service.</div></div><button id="checkDomainData" type="button" class="secondary domain-data-check">Check data</button></div>
 <div class="stage" aria-label="Playable virtual drum kit">
 <div class="stage-light"></div><div class="stage-floor"></div>
 <div id="kit" class="kit">
@@ -54,6 +54,26 @@
 <p id="result" class="result" aria-live="polite" hidden></p>
 <div class="share-feedback" id="feedback" role="status"></div>
 </section>
+<aside class="side-panel analytics" aria-labelledby="analyticsHeading">
+<div class="panel-head"><h2 id="analyticsHeading">Domain insights</h2><span class="tiny">WEB GRAPH</span></div>
+<div class="insight-domain" id="insightDomain">ahilinko.com</div>
+<div class="rank-stats" id="rankStats" hidden>
+<dl><div><dt title="Position in Common Crawl’s link graph">PageRank</dt><dd id="pageRank">—</dd></div><div><dt title="Harmonic centrality position in the link graph">Centrality</dt><dd id="centralityRank">—</dd></div></dl>
+<p class="panel-note">Lower rank is higher. These are positions, not link counts.</p>
+</div>
+<div class="insight-state"><div id="domainDataStatus" role="status">Check a domain for link-graph ranks.</div><div id="domainDataDetail" class="domain-data-detail">Lookup sends the domain name to the external rank service.</div></div>
+<button id="checkDomainData" type="button" class="secondary domain-data-check">Check data</button>
+<div class="rank-history" id="rankHistory" hidden><h3>PageRank history</h3><ol id="rankHistoryList"></ol></div>
+<a class="panel-source" href="https://webgraph.metehan.ai/" target="_blank" rel="noopener noreferrer">Source: Common Crawl web graph ↗</a>
+</aside>
+<aside class="side-panel discover" aria-labelledby="discoverHeading">
+<div class="panel-head"><h2 id="discoverHeading">Discover</h2><button type="button" class="shuffle" id="randomDomain" title="Play a random recommended domain">Shuffle ↗</button></div>
+<div class="discover-tabs" role="group" aria-label="Discover domains"><button type="button" id="discoverRecommended" aria-pressed="true">Recommended</button><button type="button" id="discoverRecent" aria-pressed="false">Recent</button></div>
+<div id="discoverList" class="discover-list"></div>
+<p id="discoverEmpty" class="panel-note" hidden>No domains played yet. Start a beat to build your history.</p>
+<p id="discoverNote" class="panel-note">A curated selection, not a live ranking.</p>
+</aside>
+</div>
 </main>
 <footer><span>Original beats from domain names. Favicons by Google. Drums: <a href="https://oramics.github.io/sampled/DRUMS/pearl-master-studio/">enoe</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Domain data: <a href="https://webgraph.metehan.ai/">Common Crawl web graph, via webgraph.metehan.ai</a>.</span><span><a href="https://madebykobets.com/">Made by Kobets</a></span></footer>
 </body>

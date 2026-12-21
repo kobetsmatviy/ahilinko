@@ -16,14 +16,15 @@ Open http://localhost:8000. Audio requires a user gesture.
 - Four-bar compositions use eight styles, seeded tempo, different bars and a closing fill. Jazz and hip-hop use an eighth-note swing. Preview individual bars when stopped.
 - Personal bests are stored locally in your browser. Rhythm Engine 2.0 uses separate scores; old guided-v1 scores are not compared with the longer challenge.
 - Shared links encode the domain and, after a completed challenge, the unverified self-reported score and accuracy. No account or verified leaderboard.
-- No live SEO metrics, accounts or paid APIs. All patterns are generated in the browser; audio is played locally through Web Audio. Favicon images use Google's public favicon service (with a local fallback); example and played domain names are sent to that service, but typed drafts are not.
+- No accounts or paid APIs. All patterns are generated in the browser; audio is played locally through Web Audio. Favicon images use Google's public favicon service (with a local fallback); curated, example and selected domain names are sent to that service, but typed drafts and unselected recent domains are not.
 - Acoustic kit: seven local Pearl Master Studio WAV files, with deterministic accents and subtle pitch variations. Missing/undecodable samples fall back to browser-synthesized drums. The embedded PCM bundle in js/samples.js is decoded locally without fetch or a server; original WAV files are retained for attribution and maintenance. No audio CDN or external audio service. See [sample credits](assets/sounds/README.md).
 
 ## Domain data (Ahilinko 2.0, stage 1)
 - Optional live domain rank lookup uses Common Crawl web graph, via [webgraph.metehan.ai](https://webgraph.metehan.ai/). It is independent of the current beat and requires no API key or paid backend.
 - PageRank and harmonic centrality are graph **rank positions** (smaller is higher), not Moz DA, Ahrefs DR, actual traffic or backlink counts. The API may return the registered domain for a subdomain. The observation period can be older than the current index.
 - Check data or starting playback/challenge sends only the normalized domain to the rank provider. Drafts and local/reserved domains are not sent. Browser-local results are cached for 24 hours (up to 100); timeouts, rate limits and missing coverage never interrupt playback. No global database or public page creation yet.
-- Historical metrics are normalized into the data adapter for later music and insights features.
+- UX 2.0: wide desktop studio, Domain insights with real rank positions and up to five observed releases, plus Discover (curated domains, shuffle, browser-local recents). On narrower screens, the drum studio appears first above the panels. Neither curated choices nor local history are global trends.
+- Historical metrics are available for later music features; beats remain generated from the domain name only.
 - Graph rank service is independent and has no uptime guarantee.
 
 ## Deploy
