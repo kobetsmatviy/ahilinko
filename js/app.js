@@ -7,6 +7,49 @@ const names={hat:'HAT',snare:'SNARE',kick:'KICK',crash:'CRASH'};
 const keyLabels={hat:'W',snare:'A',kick:'SPACE',crash:'D'};
 const colors={hat:'var(--hat)',snare:'var(--snare)',kick:'var(--kick)',crash:'var(--crash)'};
 let track,mode='idle',timer=null,raf=null,game=null,startedAt=0,stepDuration=0,nextStep=0,lastVisual=-99,playToken=0,feedbackTimer;const flashTimers={};let cells=[];
+const examples=["drummersurvival.com","alexakhilova.com","seobaza.com.ua","eproves.com","corydo.com","motsac.com","whatsuits.me","google.com","ahrefs.com"];
+const FALLBACK_ICON='assets/favicon.svg';
+const RECENT_KEY='ahilinko:recent-domains:v1';
+let suggestions=[],suggestionIndex=-1;
+function favicon(img,domain){
+ if(!img)return;
+ img.referrerPolicy='no-referrer';
+ img.onerror=()=>{img.onerror=null;img.src=FALLBACK_ICON;};
+ img.src=domain?'https://www.google.com/s2/favicons?domain='+encodeURIComponent(domain)+'&sz=64':FALLBACK_ICON;
+}
+function recentDomains(){
+ try{const raw=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');return Array.isArray(raw)?raw.filter(x=>typeof x==='string').map(x=>{try{return G.normalize(x);}catch{return null;}}).filter(Boolean).slice(0,12):[];}catch{return [];}
+}
+function rememberDomain(domain){
+ try{localStorage.setItem(RECENT_KEY,JSON.stringify([domain,...recentDomains().filter(d=>d!==domain)].slice(0,12)));}catch{}
+}
+function closeSuggestions(){
+ $('domainSuggestions').hidden=true;$('domain').setAttribute('aria-expanded','false');$('domain').removeAttribute('aria-activedescendant');suggestionIndex=-1;
+}
+function selectSuggestion(index){
+ suggestionIndex=index;
+ Array.from($('domainSuggestions').children).forEach((el,i)=>el.setAttribute('aria-selected',String(i===index)));
+ if(index>=0){$('domain').setAttribute('aria-activedescendant','domain-option-'+index);$('domainSuggestions').children[index]?.scrollIntoView({block:'nearest'});}
+ else $('domain').removeAttribute('aria-activedescendant');
+}
+function showSuggestions(all=false){
+ const raw=$('domain').value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').split(/[/?#]/)[0];
+ const recent=recentDomains();
+ suggestions=[...new Set([...recent,...examples])].filter(d=>(all||!raw||d.includes(raw))).slice(0,8);
+ const list=$('domainSuggestions');list.replaceChildren();suggestionIndex=-1;
+ for(const [i,d] of suggestions.entries()){
+  const item=document.createElement('div');item.id='domain-option-'+i;item.className='domain-suggestion';item.setAttribute('role','option');item.setAttribute('aria-selected','false');
+  const img=document.createElement('img');img.className='domain-favicon';img.alt='';img.src=FALLBACK_ICON; // Never send drafts/history to an external favicon service until played.
+  const label=document.createElement('span');label.textContent=d;const note=document.createElement('small');note.textContent=recent.includes(d)?'Recent':'Example';item.append(img,label,note);
+  item.addEventListener('pointerdown',e=>e.preventDefault());item.addEventListener('click',()=>playDomain(d));list.append(item);
+ }
+ if(!suggestions.length){closeSuggestions();return;}
+ list.hidden=false;$('domain').setAttribute('aria-expanded','true');$('domain').removeAttribute('aria-activedescendant');
+}
+function playDomain(value){
+ if(!setTrack(value))return;
+ rememberDomain(track.domain);closeSuggestions();$('domain').blur();start('listen');
+}
 function bestScore(){try{return Number(localStorage.getItem('ahilinko:best:guided-v1:'+track.domain)||0)||0;}catch{return 0;}}
 function saveBest(score){try{localStorage.setItem('ahilinko:best:guided-v1:'+track.domain,String(Math.max(score,bestScore())));}catch{}}
 function message(text){$('feedback').textContent=text;clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>$('feedback').textContent='',4000);}
@@ -33,7 +76,7 @@ function stop(text='Ready to play'){
 }
 function setTrack(value,updateUrl=true){
  let generated;try{generated=G.generate(value);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return false;}
- stop();game=null;track=generated;$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const s=document.createElement('small');s.textContent='BPM';$('bpmLabel').append(s);$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern();
+ stop();game=null;track=generated;$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const s=document.createElement('small');s.textContent='BPM';$('bpmLabel').append(s);$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern();
  if(updateUrl){const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.delete('score');url.searchParams.delete('acc');url.searchParams.delete('mode');try{history.replaceState(null,'',url);}catch{}}
  return true;
 }
@@ -77,11 +120,22 @@ async function share(){
  catch{}
  const input=document.createElement('textarea');input.value=url.href;input.setAttribute('readonly','');input.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(input);input.select();let copied=false;try{copied=document.execCommand('copy');}catch{}input.remove();if(copied)message('Beat link copied. Challenge a friend!');else window.prompt('Copy your beat link:',url.href);
 }
-$('domainForm').addEventListener('submit',e=>{e.preventDefault();if(setTrack($('domain').value))start('listen');});
+$('domainForm').addEventListener('submit',e=>{e.preventDefault();const selected=!$('domainSuggestions').hidden&&suggestionIndex>=0?suggestions[suggestionIndex]:$('domain').value;playDomain(selected);});
+$('domain').addEventListener('focus',()=>showSuggestions(true));
+$('domain').addEventListener('input',()=>{$('domainError').hidden=true;favicon($('searchFavicon'),null);showSuggestions();});
+$('domain').addEventListener('keydown',e=>{
+ if(e.key==='Escape'){closeSuggestions();return;}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();if($('domainSuggestions').hidden)showSuggestions(true);
+  if(suggestions.length)selectSuggestion(e.key==='ArrowDown'?(suggestionIndex+1)%suggestions.length:(suggestionIndex<0?suggestions.length-1:(suggestionIndex-1+suggestions.length)%suggestions.length));
+ }
+});
+$('domain').addEventListener('blur',()=>setTimeout(closeSuggestions,100));
+document.querySelectorAll('[data-favicon]').forEach(img=>favicon(img,img.dataset.favicon));
 $('listen').addEventListener('click',()=>start('listen'));$('play').addEventListener('click',()=>start('game'));$('share').addEventListener('click',share);
 $('volume').addEventListener('input',e=>A.setVolume(Number(e.target.value)/100));
 document.querySelectorAll('.drum').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();strike(el.dataset.instrument);});el.addEventListener('click',e=>{if(e.detail===0)strike(el.dataset.instrument);});});
-document.querySelectorAll('[data-domain]').forEach(el=>el.addEventListener('click',()=>{if(setTrack(el.dataset.domain))start('listen');}));
+document.querySelectorAll('[data-domain]').forEach(el=>el.addEventListener('click',()=>{playDomain(el.dataset.domain);}));
 document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||e.target?.isContentEditable)return;const kind=keys[e.code];if(kind){e.preventDefault();strike(kind);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode!=='idle')stop('Paused · tab hidden');});
 const preset=new URLSearchParams(location.search).get('domain')||'ahilinko.com';if(!setTrack(preset,false))setTrack('ahilinko.com',false);
