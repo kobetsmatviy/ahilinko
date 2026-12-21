@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('node:assert/strict'),D=require('../js/domain-data.js');
+const response={results:[{domain:'google.com',tier:{name:'Elite'},data_2026_oct:{hc_rank:3,pr_rank:2,hosts:18672},data_2026_nov:{hc_rank:3,pr_rank:2,hosts:18534},latest:{period:'2026_nov',hc_rank:3,pr_rank:2,hosts:18534}}],not_found:[],latest_period:'2026_nov',data_version:'20261210T0908'};
+const missing={results:[],not_found:['ahilinko.com'],latest_period:'2026_nov',data_version:'20261210T0908'};
+const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+let now=1000000000,count=0,offline=false;
+const fetchImpl=async(url,opts)=>{
+ count++;assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');
+ if(offline)throw Error('network');
+ const domain=new URL(url).searchParams.get('domains');
+ return {ok:true,json:async()=>domain==='ahilinko.com'?missing:response};
+};
+(async()=>{
+ const client=D.createClient({fetchImpl,storage,now:()=>now});
+ assert.equal(client.peek('google.com'),null);
+ const [a,b]=await Promise.all([client.lookup('https://google.com/path?private=x'),client.lookup('google.com')]);
+ assert.equal(count,1);assert.equal(a.latest.pageRank,2);assert.equal(a.latest.harmonicRank,3);assert.equal(a.history.length,2);assert.deepEqual(a,b);
+ assert.equal((await client.lookup('google.com')).cache,true);assert.equal(count,1);
+ const fresh=D.createClient({fetchImpl,storage,now:()=>now});
+ assert.equal(fresh.peek('google.com').latest.pageRank,2);assert.equal((await fresh.lookup('google.com')).cache,true);assert.equal(count,1);
+ const sub=await client.lookup('docs.google.com');assert.equal(sub.matchedDomain,'google.com');assert.equal(sub.domain,'docs.google.com');
+ const absent=await client.lookup('ahilinko.com');assert.equal(absent.status,'not_found');assert.equal(absent.latest,undefined);assert.equal((await client.lookup('ahilinko.com')).cache,true);
+ const before=count;assert.equal((await client.lookup('private.internal')).reason,'non_public');assert.equal((await client.lookup('192.168.1.1')).reason,'non_public');assert.equal(count,before);
+ now+=86400001;offline=true;
+ const stale=await client.lookup('google.com');assert.equal(stale.stale,true);assert.equal(stale.latest.pageRank,2);
+ const n=count;await client.lookup('google.com');assert.equal(count,n);
+ const fail=await client.lookup('example.org');assert.equal(fail.status,'unavailable');assert.equal(fail.latest,undefined);
+ assert.throws(()=>D.parseResponse('google.com',{results:[],not_found:[],latest_period:'2026_nov'}));
+ assert.throws(()=>D.parseResponse('other.com',response));
+ const rateClient=D.createClient({storage:null,now:()=>now,fetchImpl:async()=>({ok:false,status:429})});
+ assert.equal((await rateClient.lookup('google.com')).reason,'rate_limited');
+ assert.equal((await rateClient.lookup('example.com')).reason,'rate_limited');
+ const timeoutClient=D.createClient({storage:null,timeoutMs:5,fetchImpl:async(_,options)=>new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(Error('abort'))))});
+ assert.equal((await timeoutClient.lookup('google.com')).reason,'timeout');
+ console.log('Domain data tests passed: rank/history, cache, deduplication, normalized subdomain, missing coverage, reserved domains, timeout, rate limits, stale cache.');
+})().catch(e=>{console.error(e);process.exitCode=1});

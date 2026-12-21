@@ -2,6 +2,7 @@
 'use strict';
 const G=window.AhilinkoGenerator,A=window.AhilinkoAudio,Game=window.AhilinkoGame;
 const $=id=>document.getElementById(id);
+const D=window.AhilinkoDomainData?.createClient();let domainDataToken=0;
 const keys={Space:'kick',KeyA:'snare',KeyW:'hat',KeyD:'crash'};
 const names={hat:'HAT',snare:'SNARE',kick:'KICK',crash:'CRASH'};
 const keyLabels={hat:'W',snare:'A',kick:'SPACE',crash:'D'};
@@ -60,6 +61,36 @@ function syncTransport(){
  $('listen').setAttribute('aria-pressed',String(listening));$('listenText').textContent=listening?'Pause':pausedStep!==null?'Resume':'Listen';
  const playing=mode==='game'||pendingMode==='game';$('play').setAttribute('aria-pressed',String(playing));$('playText').textContent=playing?'Stop challenge':'Play challenge';
 }
+const rankFormat=n=>Number(n).toLocaleString('en-US');
+function formatPeriod(period){const [year,month]=period.split('_');return month.charAt(0).toUpperCase()+month.slice(1)+' '+year;}
+function renderDomainData(data){
+ const status=$('domainDataStatus'),detail=$('domainDataDetail'),button=$('checkDomainData');
+ if(!status||!detail||!button)return;
+ button.disabled=false;
+ if(!data){status.textContent='Check a domain for link-graph ranks.';detail.textContent='Lookup sends the domain name to the external rank service.';return;}
+ if(data.status==='loading'){status.textContent='Checking link-graph ranks…';detail.textContent='The beat can play while data loads.';button.disabled=true;return;}
+ if(data.status==='ok'){
+  status.textContent='PageRank #'+rankFormat(data.latest.pageRank)+' · Centrality #'+rankFormat(data.latest.harmonicRank);
+  detail.textContent=(data.matchedDomain!==data.domain?'Data for '+data.matchedDomain+' · ':'')+'As of '+formatPeriod(data.latest.period)+(data.latest.period!==data.indexPeriod?' (index '+formatPeriod(data.indexPeriod)+')':'')+' · '+data.history.length+' releases'+(data.stale?' · expired cache':data.cache?' · cached':'');
+  return;
+ }
+ status.textContent=data.status==='not_found'?'Not in the rank index':data.reason==='non_public'?'No public-domain lookup':'Rank service unavailable';
+ detail.textContent=data.status==='not_found'?'No coverage does not mean zero links. The domain still has a beat.':data.reason==='non_public'?'Local or reserved domains are not sent to the rank service.':'The domain still has a beat. Try again later.';
+}
+function resetDomainData(){
+ domainDataToken++;if(!D||!track){renderDomainData(null);return;}
+ try{renderDomainData(D.peek(track.domain));}catch{renderDomainData(null);}
+}
+async function lookupDomainData(){
+ if(!D||!track)return;
+ const domain=track.domain,token=domainDataToken;
+ try{
+  const cached=D.peek(domain);if(cached){renderDomainData(cached);return;}
+  renderDomainData({status:'loading'});
+  const data=await D.lookup(domain);
+  if(token===domainDataToken&&track.domain===domain)renderDomainData(data);
+ }catch{if(token===domainDataToken&&track.domain===domain)renderDomainData({status:'unavailable'});}
+}
 function bestScore(){try{return Number(localStorage.getItem('ahilinko:best:guided-v2:'+track.domain)||0)||0;}catch{return 0;}}
 function saveBest(score){try{localStorage.setItem('ahilinko:best:guided-v2:'+track.domain,String(Math.max(score,bestScore())));}catch{}}
 function message(text){$('feedback').textContent=text;clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>$('feedback').textContent='',4000);}
@@ -93,7 +124,7 @@ function stop(text='Ready to play'){
 }
 function setTrack(value,updateUrl=true){
  let generated;try{generated=G.generate(value);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return false;}
- stop();game=null;track=generated;$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const s=document.createElement('small');s.textContent='BPM';$('bpmLabel').append(s);$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
+ stop();game=null;track=generated;resetDomainData();$('domainError').hidden=true;$('domain').value=track.domain;$('trackDomain').textContent=track.domain;favicon($('trackFavicon'),track.domain);favicon($('searchFavicon'),track.domain);$('styleName').textContent=track.style.toUpperCase();$('bpmLabel').replaceChildren(document.createTextNode(track.bpm+' '));const s=document.createElement('small');s.textContent='BPM';$('bpmLabel').append(s);$('scoreboard').hidden=true;$('result').hidden=true;$('incomingChallenge').hidden=true;$('feedback').textContent='';renderPattern(0);$('barLabel').textContent='BAR 1 / '+track.bars+' · 4/4';syncTransport();
  if(updateUrl){const url=new URL(location.href);url.searchParams.set('domain',track.domain);url.searchParams.delete('score');url.searchParams.delete('acc');url.searchParams.delete('mode');try{history.replaceState(null,'',url);}catch{}}
  return true;
 }
@@ -136,7 +167,7 @@ async function start(kind){
   stop(kind==='listen'?'Paused':'Stopped');pausedStep=resume;syncTransport();return;
  }
  const resume=kind==='listen'?(pausedStep??0):0;
- stop();const token=++playToken;pendingMode=kind;syncTransport();
+ stop();const token=++playToken;pendingMode=kind;syncTransport();void lookupDomainData();
  try{await readyAudio();}catch(e){if(token===playToken){stop('Audio error');message(e.message||'Audio could not start.');}return;}
  if(token!==playToken)return;
  pendingMode=null;mode=kind;stepDuration=60/track.bpm/4;lastVisual=-99;firstStep=resume;nextStep=resume;startedAt=A.now()+.085-G.stepOffset(track,resume)*stepDuration;
@@ -172,6 +203,7 @@ $('domain').addEventListener('keydown',e=>{
 $('domain').addEventListener('blur',()=>setTimeout(closeSuggestions,100));
 document.querySelectorAll('[data-favicon]').forEach(img=>favicon(img,img.dataset.favicon));
 document.querySelectorAll('[data-bar]').forEach(btn=>btn.addEventListener('click',()=>{if(mode!=='idle')return;renderPattern(Number(btn.dataset.bar));$('barLabel').textContent='BAR '+(displayBar+1)+' / '+track.bars+' · 4/4';}));
+$('checkDomainData')?.addEventListener('click',lookupDomainData);
 $('listen').addEventListener('click',()=>start('listen'));$('play').addEventListener('click',()=>start('game'));$('share').addEventListener('click',share);
 document.querySelectorAll('.drum').forEach(el=>{el.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();strike(el.dataset.instrument);});el.addEventListener('click',e=>{if(e.detail===0)strike(el.dataset.instrument);});});
 document.querySelectorAll('[data-domain]').forEach(el=>el.addEventListener('click',()=>{playDomain(el.dataset.domain);}));

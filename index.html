@@ -9,12 +9,13 @@
 <meta property="og:description" content="What does your website sound like? Generate its original drum groove and play it.">
 <title>Ahilinko — Every domain has a beat</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 <script defer src="js/generator.js?v=4"></script>
 <script defer src="js/samples.js?v=3"></script>
 <script defer src="js/audio.js?v=5"></script>
 <script defer src="js/game.js?v=4"></script>
-<script defer src="js/app.js?v=5"></script>
+<script defer src="js/domain-data.js?v=1"></script>
+<script defer src="js/app.js?v=6"></script>
 </head>
 <body>
 <header class="topbar"><a href="./" class="brand">ahilinko<span>.</span></a><div class="header-right"><span class="edition" id="audioKit" role="status" title="Audio engine">AUDIO · READY</span></div></header>
@@ -29,6 +30,7 @@
 </section>
 <section class="studio" aria-label="Drum studio">
 <div class="studio-heading"><div><div class="tiny">NOW PLAYING</div><div class="track-domain"><img id="trackFavicon" class="domain-favicon" src="assets/favicon.svg" alt="" width="24" height="24"><h2 id="trackDomain">ahilinko.com</h2></div></div><div class="track-meta"><span id="styleName">ROCK</span><strong id="bpmLabel">120 <small>BPM</small></strong></div></div>
+<div class="domain-data-strip"><div><div class="tiny">DOMAIN DATA</div><div id="domainDataStatus" role="status">Check a domain for link-graph ranks.</div><div id="domainDataDetail" class="domain-data-detail">Lookup sends the domain name to the external rank service.</div></div><button id="checkDomainData" type="button" class="secondary domain-data-check">Check data</button></div>
 <div class="stage" aria-label="Playable virtual drum kit">
 <div class="stage-light"></div><div class="stage-floor"></div>
 <div id="kit" class="kit">
@@ -53,6 +55,6 @@
 <div class="share-feedback" id="feedback" role="status"></div>
 </section>
 </main>
-<footer><span>Original beats from domain names. Favicons by Google. Drums: <a href="https://oramics.github.io/sampled/DRUMS/pearl-master-studio/">enoe</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</span><span><a href="https://madebykobets.com/">Made by Kobets</a></span></footer>
+<footer><span>Original beats from domain names. Favicons by Google. Drums: <a href="https://oramics.github.io/sampled/DRUMS/pearl-master-studio/">enoe</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Domain data: <a href="https://webgraph.metehan.ai/">Common Crawl web graph, via webgraph.metehan.ai</a>.</span><span><a href="https://madebykobets.com/">Made by Kobets</a></span></footer>
 </body>
 </html>

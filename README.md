@@ -19,6 +19,13 @@ Open http://localhost:8000. Audio requires a user gesture.
 - No live SEO metrics, accounts or paid APIs. All patterns are generated in the browser; audio is played locally through Web Audio. Favicon images use Google's public favicon service (with a local fallback); example and played domain names are sent to that service, but typed drafts are not.
 - Acoustic kit: seven local Pearl Master Studio WAV files, with deterministic accents and subtle pitch variations. Missing/undecodable samples fall back to browser-synthesized drums. The embedded PCM bundle in js/samples.js is decoded locally without fetch or a server; original WAV files are retained for attribution and maintenance. No audio CDN or external audio service. See [sample credits](assets/sounds/README.md).
 
+## Domain data (Ahilinko 2.0, stage 1)
+- Optional live domain rank lookup uses Common Crawl web graph, via [webgraph.metehan.ai](https://webgraph.metehan.ai/). It is independent of the current beat and requires no API key or paid backend.
+- PageRank and harmonic centrality are graph **rank positions** (smaller is higher), not Moz DA, Ahrefs DR, actual traffic or backlink counts. The API may return the registered domain for a subdomain. The observation period can be older than the current index.
+- Check data or starting playback/challenge sends only the normalized domain to the rank provider. Drafts and local/reserved domains are not sent. Browser-local results are cached for 24 hours (up to 100); timeouts, rate limits and missing coverage never interrupt playback. No global database or public page creation yet.
+- Historical metrics are normalized into the data adapter for later music and insights features.
+- Graph rank service is independent and has no uptime guarantee.
+
 ## Deploy
 
 Enable GitHub Pages from the main branch, root folder, when your repository visibility/plan supports it. Set the custom domain in Pages and configure DNS separately. No secrets or backend are needed.
@@ -29,4 +36,5 @@ Enable GitHub Pages from the main branch, root folder, when your repository visi
 node tests/core.test.js
 node tests/audio.test.js
 node tests/transport.test.js
+node tests/domain-data.test.js
 ```
