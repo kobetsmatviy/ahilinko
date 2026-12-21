@@ -2,7 +2,7 @@
 'use strict';
 const G=window.AhilinkoGenerator,A=window.AhilinkoAudio,Game=window.AhilinkoGame;
 const $=id=>document.getElementById(id);
-const keys={Space:'kick',KeyA:'snare',KeyD:'hat',KeyW:'crash'};
+const keys={Space:'kick',KeyA:'snare',KeyW:'hat',KeyD:'crash'};
 const names={hat:'HAT',snare:'SNARE',kick:'KICK',crash:'CRASH'};
 const colors={hat:'var(--hat)',snare:'var(--snare)',kick:'var(--kick)',crash:'var(--crash)'};
 let track,mode='idle',timer=null,raf=null,game=null,startedAt=0,stepDuration=0,nextStep=0,lastVisual=-99,playToken=0,feedbackTimer;const flashTimers={};let cells=[];
