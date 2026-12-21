@@ -10,7 +10,7 @@ python3 -m http.server 8000
 
 Open http://localhost:8000. Audio requires a user gesture.
 
-- D = kick, F = snare, J = hi-hat, K = crash. The drums also respond to pointer/touch input.
+- Space = kick, A = snare, D = hi-hat, W = crash (physical key positions, independent of keyboard language). The drums also respond to pointer/touch input.
 - Generate starts playback; Listen toggles the loop.
 - Play challenge gives four count-in beats and two bars. The timing score is for browser input, not a measure of actual drumming ability.
 - Personal bests are stored locally in your browser.
