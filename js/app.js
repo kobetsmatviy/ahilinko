@@ -8,6 +8,7 @@ const names={hat:'HAT',snare:'SNARE',kick:'KICK',crash:'CRASH'};
 const keyLabels={hat:'W',snare:'A',kick:'SPACE',crash:'D'};
 const colors={hat:'var(--hat)',snare:'var(--snare)',kick:'var(--kick)',crash:'var(--crash)'};
 
+let initialRandomAllowed=true;
 let track,mode='idle',pendingMode=null,pausedStep=null,firstStep=0,timer=null,raf=null,game=null,startedAt=0,stepDuration=0,nextStep=0,lastVisual=-99,playToken=0,feedbackTimer;const flashTimers={};let cells=[],displayBar=0;
 const examples=["drummersurvival.com","alexakhilova.com","seobaza.com.ua","eproves.com","corydo.com","motsac.com","whatsuits.me","google.com","ahrefs.com"];
 const recommended=["github.com","youtube.com","wikipedia.org","reddit.com","spotify.com","semrush.com","stackoverflow.com","cloudflare.com"];
@@ -86,6 +87,7 @@ function showSuggestions(all=false){
  list.hidden=false;$('domain').setAttribute('aria-expanded','true');$('domain').removeAttribute('aria-activedescendant');
 }
 function playDomain(value){
+ initialRandomAllowed=false;
  let domain;try{domain=G.normalize(value);}catch(e){$('domainError').textContent=e.message;$('domainError').hidden=false;return;}
  if(!track||domain!==track.domain){if(!setTrack(domain))return;}
  else{$('domain').value=domain;$('domainError').hidden=true;}
@@ -224,6 +226,7 @@ async function readyAudio(){
  }catch(error){if(label)label.textContent='AUDIO · ERROR';throw error;}
 }
 async function start(kind){
+ initialRandomAllowed=false;
  if(mode===kind||pendingMode===kind){
   const resume=kind==='listen'?(mode==='listen'?Math.max(firstStep,G.currentStep(track,(A.now()-startedAt)/stepDuration)+1):0):null;
   stop(kind==='listen'?'Paused':'Stopped');pausedStep=resume;syncTransport();return;
@@ -242,6 +245,7 @@ async function start(kind){
  schedule();timer=setInterval(schedule,25);raf=requestAnimationFrame(frame);
 }
 async function strike(kind){
+ initialRandomAllowed=false;
  const activeGame=mode==='game'?game:null,hitAt=A.now();
  if(mode==='listen'||pendingMode==='listen'||pausedStep!==null)stop('Free play');
  try{await readyAudio();}catch(e){message(e.message||'Audio could not start.');return;}
@@ -250,8 +254,8 @@ async function strike(kind){
  else if(mode==='idle')setStatus(names[kind]+' · free play');
 }
 $('domainForm').addEventListener('submit',e=>{e.preventDefault();const selected=!$('domainSuggestions').hidden&&suggestionIndex>=0?suggestions[suggestionIndex]:$('domain').value;playDomain(selected);});
-$('domain').addEventListener('focus',()=>showSuggestions(true));
-$('domain').addEventListener('input',()=>{$('domainError').hidden=true;favicon($('searchFavicon'),null);showSuggestions();syncTransport();});
+$('domain').addEventListener('focus',()=>{initialRandomAllowed=false;showSuggestions(true);});
+$('domain').addEventListener('input',()=>{initialRandomAllowed=false;$('domainError').hidden=true;favicon($('searchFavicon'),null);showSuggestions();syncTransport();});
 $('domain').addEventListener('keydown',e=>{
  if(e.key==='Escape'){closeSuggestions();return;}
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
@@ -272,5 +276,12 @@ const params=new URLSearchParams(location.search),preset=params.get('domain')||d
 const validPreset=setTrack(preset,false);if(!validPreset)setTrack('ahilinko.com',false);
 const sharedScore=params.get('score');
 if(validPreset&&params.get('mode')==='minute-v1'&&sharedScore!==null&&/^\d{1,4}$/.test(sharedScore)&&Number(sharedScore)<=1500){$('incomingChallenge').hidden=false;$('incomingChallenge').textContent='Friend’s 60-second score · '+Number(sharedScore)+' points (shared, unverified). Can you beat it?';}
-renderStats();if(S.enabled){void refreshStats();void selectDiscover(discoverMode);setInterval(()=>{if(!document.hidden){void refreshStats();void selectDiscover(discoverMode);}},60000);}
+renderStats();if(S.enabled){
+ if(!params.has('domain')&&!document.body?.dataset?.domain){
+  void S.random().then(result=>{
+   if(!initialRandomAllowed||mode!=='idle'||pendingMode||typeof result?.domain!=='string')return;
+   try{if(G.normalize(result.domain)===result.domain)setTrack(result.domain,false);}catch{}
+  }).catch(()=>{});
+ }
+ void refreshStats();void selectDiscover(discoverMode);setInterval(()=>{if(!document.hidden){void refreshStats();void selectDiscover(discoverMode);}},60000);}
 })();

@@ -259,6 +259,10 @@ export default {async fetch(req,env){
    const top=await DB.prepare('SELECT score,country,city FROM best_records WHERE domain=? ORDER BY score DESC,finished_at ASC LIMIT 5').bind(domain).all();
    return send({rank:ranking.rank,uniquePlayers:row.unique_players,totalPlays:row.total_plays,worldRecord:top.results[0]?.score??null,topPlayers:top.results});
   }
+  if(req.method==='GET'&&url.pathname==='/random'){
+   const row=await DB.prepare('SELECT domain FROM domains ORDER BY RANDOM() LIMIT 1').first();
+   return send({domain:row?.domain??null});
+  }
   if(req.method==='GET'&&url.pathname==='/discover'){
    const mode=url.searchParams.get('mode');
    const result=mode==='recent'?await DB.prepare('SELECT domain FROM domain_activity ORDER BY last_play_at DESC,domain ASC LIMIT 12').all():mode==='popular'?await DB.prepare('SELECT domain,total_plays AS plays FROM domains ORDER BY total_plays DESC,domain ASC LIMIT 12').all():mode==='new'?await DB.prepare('SELECT domain,created_at AS createdAt FROM domains ORDER BY created_at DESC,domain ASC LIMIT 12').all():mode==='trending'?await DB.prepare('SELECT domain FROM plays WHERE started_at>? GROUP BY domain ORDER BY count(DISTINCT device) DESC,count(*) DESC,domain ASC LIMIT 12').bind(now-7*86400000).all():null;

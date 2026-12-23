@@ -42,13 +42,21 @@ const key=code=>events.keydown({code,target:{tagName:'BODY'},preventDefault(){}}
  el('discoverPopular').listeners.click();assert.equal(el('discoverList').children.length,3);assert.equal(el('discoverList').children[0].children[1].textContent,'ahilinko.com');el('discoverList').children[0].listeners.click();await flush();assert.equal(el('trackDomain').textContent,'ahilinko.com');assert.equal(el('discoverPopular').attrs['aria-pressed'],'true');
  // Online panel: a single global snapshot must survive domain changes.
  const globalSnapshot={domains:12,players:8,totalPlays:43,countries:2,activePlayers:3,topPlayers:[{country:'UA',plays:30,domains:4,listens:25,challenges:5,completed:2},{country:'US',plays:13,domains:3,listens:10,challenges:3,completed:1}]};
- let reads=0;const online={...stats,enabled:true,global:async()=>{reads++;return globalSnapshot;},discover:async mode=>({items:mode==='popular'?[{domain:'ahilinko.com',plays:42}]:[{domain:'google.com',createdAt:Date.now()-7200000}]})};
+ let reads=0,randomReads=0;const online={...stats,enabled:true,random:async()=>{randomReads++;return {domain:'github.com'};},global:async()=>{reads++;return globalSnapshot;},discover:async mode=>({items:mode==='popular'?[{domain:'ahilinko.com',plays:42}]:[{domain:'google.com',createdAt:Date.now()-7200000}]})};
  context.window.AhilinkoStats={createClient:()=>online};
  vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../js/app.js'),'utf8'),context);await flush();
+ assert.equal(el('domain').value,'github.com');assert.equal(el('trackDomain').textContent,'github.com');assert.equal(stats.local('github.com').plays,0);assert.equal(randomReads,1);
  assert.equal(el('totalDomains').textContent,'12');assert.equal(el('uniquePlayers').textContent,'8');
  assert.equal(el('totalPlays').textContent,'43');assert.equal(el('discoverList').children[0].children[2].textContent,'2h ago');
  assert.equal(el('topCountries').children.length,2);assert.equal(el('topCountries').children[0].children[0].children[1].src,'https://flagcdn.com/w40/ua.png');assert.equal(el('topCountries').children[0].children[0].children[2].textContent,'Ukraine');assert.equal(el('topCountries').children[0].children[0].children[3].textContent,'30');el('topCountries').children[0].children[0].listeners.focus();const tips=el('topCountries').children[0].children[2];assert.equal(tips.children.length,4);assert.equal(tips.children[0].children[1].textContent,'4');
  el('domain').value='eproves.com';submit();await flush();assert.equal(el('trackDomain').textContent,'eproves.com');
  assert.equal(el('totalDomains').textContent,'12');assert.equal(el('uniquePlayers').textContent,'8');assert.ok(reads>=2);await el('discoverPopular').listeners.click();await flush();assert.equal(el('discoverList').children[0].children[1].textContent,'ahilinko.com');assert.equal(el('discoverList').children[0].children[2].textContent,'42 plays');
+ const appSource=fs.readFileSync(require('node:path').join(__dirname,'../js/app.js'),'utf8');
+ context.location.search='?domain=google.com';vm.runInContext(appSource,context);await flush();
+ assert.equal(el('domain').value,'google.com');assert.equal(randomReads,1);
+ context.location.search='';let resolveRandom;online.random=()=>new Promise(resolve=>{resolveRandom=resolve;});
+ vm.runInContext(appSource,context);el('domain').value='example.com';el('domain').listeners.input();resolveRandom({domain:'github.com'});await flush();
+ assert.equal(el('domain').value,'example.com');assert.equal(el('trackDomain').textContent,'ahilinko.com');
+ online.random=async()=>({domain:null});vm.runInContext(appSource,context);await flush();assert.equal(el('domain').value,'ahilinko.com');
  console.log('Transport tests passed: pause/resume, manual input, timed challenge, local best, domain switch, share, no fake totals.');
 })().catch(e=>{console.error(e);process.exitCode=1});

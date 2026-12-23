@@ -49,6 +49,8 @@ The production Worker and D1 were provisioned manually via the Cloudflare dashbo
 
 ## Domain pages and SEO
 
+On the homepage, `GET /random` selects one unique domain uniformly from the complete recorded D1 domain history. Selection does not count as a play or start audio. Explicit domain links remain unchanged; an empty or unavailable API falls back to ahilinko.com.
+
 Every domain can be shared instantly through `?domain=...`. To avoid indexing thousands of unplayed, near-identical pages, static indexable pages are generated only after at least five unique browser IDs and ten recorded plays. This is an initial editorial threshold, not a guarantee of search rankings.
 
 ```sh

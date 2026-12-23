@@ -47,3 +47,10 @@ const own=await worker.fetch(new Request('https://worker.example.com/stats',{met
 const result=await own.json();assert.equal(result.topPlayers[0].isSelf,true);assert.equal(result.topPlayers[0].details.provider,'Example Network');assert.equal(result.topPlayers[1].isSelf,false);assert.equal(result.topPlayers[1].details.provider,'Other Network');assert.ok(!JSON.stringify(result).includes(ownID));
 const publicStats=await worker.fetch(new Request('https://worker.example.com/stats'),{DB:selfDB});assert.ok((await publicStats.json()).topPlayers.every(p=>!p.isSelf&&p.details&&!p.device));
 console.log('Per-player coarse metadata and anonymous leaderboard passed.');
+
+for(const row of [{domain:'older-example.com'},null]){
+ const DB={prepare(sql){assert.equal(sql,'SELECT domain FROM domains ORDER BY RANDOM() LIMIT 1');return {async first(){return row;}};}};
+ const r=await worker.fetch(new Request('https://worker.example.com/random'),{DB});
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),{domain:row?.domain??null});
+}
+console.log('Random domain API selects from full history and handles empty database.');
